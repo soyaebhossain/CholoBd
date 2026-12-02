@@ -45,30 +45,40 @@
                     </dl>
                 </div>
                 <div class="col-xl-5 col-lg-5 mt-4 mt-lg-0">
+                    <div class="hero-map-wrap">
                     <a class="hero-map-card" href="{% url 'my_bangladesh' %}" data-map-preview data-lang="{{ active_language }}"
                         aria-label="{% tr 'Preview of a personal Bangladesh travel map' 'ব্যক্তিগত বাংলাদেশ ভ্রমণ ম্যাপের প্রিভিউ' %}">
-                        <div class="hero-map-head">
-                            <span class="hero-map-tag"><i class="bi bi-palette me-1"></i>{% tr "New: map studio" "নতুন: ম্যাপ স্টুডিও" %}</span>
-                            <span class="hero-map-badge" data-demo-only>{% tr "Example" "উদাহরণ" %}</span>
-                            <span class="hero-map-badge is-own" data-own-only hidden>{% tr "Your map" "আপনার ম্যাপ" %}</span>
-                        </div>
-                        <div class="hero-map-body">
+                        <div class="hero-map-canvas">
+                            <div class="hero-map-top">
+                                <span class="hero-map-tag"><span class="hero-map-pulse" aria-hidden="true"></span>{% tr "New · Map studio" "নতুন · ম্যাপ স্টুডিও" %}</span>
+                                <span class="hero-map-badge" data-demo-only>{% tr "Example map" "উদাহরণ ম্যাপ" %}</span>
+                                <span class="hero-map-badge is-own" data-own-only hidden><i class="bi bi-person-check me-1"></i>{% tr "Your map" "আপনার ম্যাপ" %}</span>
+                            </div>
                             <div class="hero-map-stage" data-map-stage><span class="hero-map-skeleton"></span></div>
-                            <div class="hero-map-side">
-                                <div class="hero-map-stat"><strong><span data-stat-been>0</span>/{% num 64 %}</strong><span>{% tr "districts" "জেলা" %}</span></div>
-                                <div class="hero-map-stat"><strong data-stat-score>0</strong><span>{% tr "travel score" "ভ্রমণ স্কোর" %}</span></div>
-                                <ul class="hero-map-legend">
-                                    {% for status in map_statuses %}
-                                    <li><span style="background: {{ status.color }}"></span>{% pick status.label_en status.label_bn %}</li>
-                                    {% endfor %}
-                                </ul>
+                            <div class="hero-map-float">
+                                <div class="hero-map-ring" data-ring style="--value: 0">
+                                    <strong><span data-stat-been>0</span><small>/{% num 64 %}</small></strong>
+                                </div>
+                                <div class="hero-map-float-text">
+                                    <span class="label">{% tr "districts explored" "জেলা ঘোরা" %}</span>
+                                    <span class="score"><i class="bi bi-stars"></i> <strong data-stat-score>0</strong> {% tr "travel score" "ভ্রমণ স্কোর" %}</span>
+                                </div>
                             </div>
                         </div>
+                        <ul class="hero-map-legend">
+                            {% for status in map_statuses %}
+                            <li><span style="background: {{ status.color }}"></span>{% pick status.label_en status.label_bn %}</li>
+                            {% endfor %}
+                        </ul>
                         <div class="hero-map-foot">
-                            <span>{% tr "Color the districts you have been to, add photos, share it." "ঘোরা জেলাগুলো রং করুন, ছবি দিন, শেয়ার করুন।" %}</span>
-                            <span class="btn btn-warning btn-sm hero-map-cta"><i class="bi bi-brush me-1"></i><span data-demo-only>{% tr "Make your map" "ম্যাপ বানান" %}</span><span data-own-only hidden>{% tr "Edit my map" "ম্যাপ এডিট করুন" %}</span></span>
+                            <div>
+                                <strong class="hero-map-title">{% tr "Your Bangladesh, coloured in" "আপনার বাংলাদেশ, আপনার রঙে" %}</strong>
+                                <span>{% tr "Mark districts, add photos, share the picture." "জেলা মার্ক করুন, ছবি দিন, ছবি শেয়ার করুন।" %}</span>
+                            </div>
+                            <span class="btn hero-map-cta"><i class="bi bi-brush me-1"></i><span data-demo-only>{% tr "Make your map" "ম্যাপ বানান" %}</span><span data-own-only hidden>{% tr "Edit my map" "ম্যাপ এডিট করুন" %}</span><i class="bi bi-arrow-right ms-1"></i></span>
                         </div>
                     </a>
+                    </div>
                 </div>
             </div>
         </div>

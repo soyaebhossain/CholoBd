@@ -743,7 +743,18 @@
                 stage.innerHTML = "";
                 stage.appendChild(map.svg);
                 paint(map, state, config.statuses, {});
+                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    Object.keys(map.paths).forEach(function (slug, index) {
+                        if (state[slug]) {
+                            map.paths[slug].classList.add("is-anim");
+                            map.paths[slug].style.animationDelay = (120 + index * 18) + "ms";
+                        }
+                    });
+                }
                 const been = countBeen(state);
+                card.querySelectorAll("[data-ring]").forEach(function (node) {
+                    node.style.setProperty("--value", Math.round((100 * been) / 64));
+                });
                 card.querySelectorAll("[data-stat-been]").forEach(function (node) {
                     node.textContent = toBanglaDigits(been, isBangla);
                 });
