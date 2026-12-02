@@ -367,7 +367,7 @@ class TravelTrackerTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Gazipur")
-        self.assertContains(response, "Bangladesh districts loaded")
+        self.assertContains(response, reverse("districts"))
 
     def test_authenticated_home_shows_profile_avatar_in_account_trigger(self):
         self.user.profile.avatar_url = "https://example.com/avatar.jpg"
@@ -2165,3 +2165,87 @@ class TravelGuideTests(TestCase):
     def test_sitemap_lists_district_guides(self):
         response = self.client.get("/sitemap.xml")
         self.assertContains(response, reverse("district_detail", args=["coxs-bazar"]))
+
+
+@override_settings(GOOGLE_OAUTH_CLIENT_ID="test-client", GOOGLE_OAUTH_CLIENT_SECRET="test-secret")
+class GoogleLoginTests(TestCase):
+    def _start(self, next_url=""):
+        response = self.client.get(reverse("google_login"), {"next": next_url} if next_url else {})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("https://accounts.google.com/"))
+        return self.client.session["google_oauth_state"]
+
+    def _callback(self, state, userinfo):
+        from unittest import mock
+
+        token = mock.Mock(status_code=200)
+        token.json.return_value = {"access_token": "token"}
+        token.raise_for_status.return_value = None
+        info = mock.Mock(status_code=200)
+        info.json.return_value = userinfo
+        info.raise_for_status.return_value = None
+        with mock.patch("trips.google_auth.requests.post", return_value=token), mock.patch(
+            "trips.google_auth.requests.get", return_value=info
+        ):
+            return self.client.get(reverse("google_callback"), {"state": state, "code": "abc"})
+
+    def test_new_google_user_is_created_and_sent_to_profile(self):
+        from .models import GoogleAccount
+
+        state = self._start()
+        response = self._callback(
+            state,
+            {"sub": "g-1", "email": "Rahim@Example.com", "email_verified": True, "name": "Rahim Uddin", "given_name": "Rahim"},
+        )
+        self.assertRedirects(response, reverse("profile"), fetch_redirect_response=False)
+        link = GoogleAccount.objects.get(google_sub="g-1")
+        self.assertEqual(link.user.username, "rahim")
+        self.assertFalse(link.user.has_usable_password())
+        self.assertEqual(link.user.profile.full_name, "Rahim Uddin")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), link.user.id)
+
+    def test_existing_email_is_linked_and_next_is_kept(self):
+        user = User.objects.create_user(username="karim", password="pass-12345-karim", email="karim@example.com")
+        profile = user.profile
+        profile.full_name = "Karim"
+        profile.phone = "01800000000"
+        profile.save()
+        state = self._start(next_url=reverse("community_join"))
+        response = self._callback(state, {"sub": "g-2", "email": "karim@example.com", "email_verified": True})
+        self.assertRedirects(response, reverse("community_join"), fetch_redirect_response=False)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.id)
+
+        # A second login uses the stored link even if the Google email changed.
+        self.client.logout()
+        state = self._start()
+        self._callback(state, {"sub": "g-2", "email": "karim.new@example.com", "email_verified": True})
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.id)
+
+    def test_bad_state_or_unverified_email_is_rejected(self):
+        self._start()
+        response = self._callback("wrong-state", {"sub": "g-3", "email": "x@example.com", "email_verified": True})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        state = self._start()
+        response = self._callback(state, {"sub": "g-3", "email": "x@example.com", "email_verified": False})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_inactive_company_account_cannot_sign_in(self):
+        user = User.objects.create_user(username="agency", password="pass-12345-agency", email="agency@example.com", is_active=False)
+        state = self._start()
+        response = self._callback(state, {"sub": "g-4", "email": user.email, "email_verified": True})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_open_redirect_in_next_is_ignored(self):
+        state = self._start(next_url="https://evil.example/")
+        self.assertEqual(self.client.session["google_oauth_next"], "")
+
+    def test_button_shows_only_when_configured(self):
+        self.assertContains(self.client.get(reverse("login")), reverse("google_login"))
+        with self.settings(GOOGLE_OAUTH_CLIENT_ID="", GOOGLE_OAUTH_CLIENT_SECRET=""):
+            self.assertNotContains(self.client.get(reverse("login")), reverse("google_login"))
+            response = self.client.get(reverse("google_login"))
+            self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)

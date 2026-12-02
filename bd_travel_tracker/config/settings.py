@@ -114,6 +114,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-us"
+
+# Google sign-in (OAuth 2.0 / OpenID Connect). The button only shows when both are set.
+GOOGLE_OAUTH_CLIENT_ID = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+# Optional: force the callback URL (must match Google Cloud exactly). Defaults to this site's /auth/google/callback/.
+GOOGLE_OAUTH_REDIRECT_URI = os.getenv("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
 TIME_ZONE = "Asia/Dhaka"
 USE_I18N = True
 USE_TZ = True

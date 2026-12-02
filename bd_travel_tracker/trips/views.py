@@ -568,7 +568,6 @@ def home(request):
         division_count = Division.objects.count()
         district_count = District.objects.count()
         upazila_count = Upazila.objects.count()
-        all_districts = District.objects.select_related("division").order_by("name")
     except (OperationalError, ProgrammingError):
         trip_summary = {
             "total_trips": 0,
@@ -589,7 +588,6 @@ def home(request):
         division_count = 0
         district_count = 0
         upazila_count = 0
-        all_districts = []
 
     context = {
         "total_trips": trip_summary["total_trips"] or 0,
@@ -604,7 +602,6 @@ def home(request):
         "division_count": division_count,
         "district_count": district_count,
         "upazila_count": upazila_count,
-        "all_districts": all_districts,
         "current_year": timezone.now().year,
         "home_divisions": _home_divisions(),
         "expense_breakdown": {

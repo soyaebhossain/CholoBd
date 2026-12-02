@@ -4,108 +4,98 @@
 {% block title %}{% pick guide.name_en guide.name_bn %} {% tr "travel guide" "ভ্রমণ গাইড" %} | Cholo Bd{% endblock %}
 {% block meta_description %}{% pick guide.name_en guide.name_bn %}: {% tr "how to get there from Dhaka, best time to visit, famous food and tourist spots." "ঢাকা থেকে কীভাবে যাবেন, কখন যাবেন, বিখ্যাত খাবার ও দর্শনীয় স্থান।" %}{% endblock %}
 {% block og_title %}{% pick guide.name_en guide.name_bn %} | Cholo Bd{% endblock %}
-
+{% block main_class %}container py-4 guide-page{% endblock %}
 {% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb" class="mb-2">
-    <ol class="breadcrumb small mb-0">
-        <li class="breadcrumb-item"><a href="{% url 'districts' %}">{% tr "Districts" "জেলা" %}</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'districts' %}?division={{ guide.division_en }}">{% pick guide.division_en guide.division_bn %}</a></li>
-        <li class="breadcrumb-item active" aria-current="page">{% pick guide.name_en guide.name_bn %}</li>
-    </ol>
-</nav>
-
-<section class="app-page-header mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+<section class="guide-hero has-facts">
+    <a class="guide-eyebrow" href="{% url 'districts' %}?division={{ guide.division_en }}"><i class="bi bi-arrow-left"></i>{% pick guide.division_en guide.division_bn %} {% tr "Division" "বিভাগ" %}</a>
+    <div class="hero-split">
         <div>
-            <h1 class="h3 mb-1"><i class="bi bi-pin-map me-2"></i>{% pick guide.name_en guide.name_bn %}</h1>
-            <p class="text-muted mb-0">{% pick guide.division_en guide.division_bn %} {% tr "Division" "বিভাগ" %} · {% num upazila_count %} {% tr "upazilas" "উপজেলা" %} · {% num spots|length %} {% tr "listed spots" "তালিকাভুক্ত স্পট" %}</p>
+            <h1>{% pick guide.name_en guide.name_bn %}<span class="guide-alt-name">{% if active_language == 'bn' %}{{ guide.name_en }}{% else %}{{ guide.name_bn }}{% endif %}</span></h1>
+            <p>{% num upazila_count %} {% tr "upazilas" "উপজেলা" %} · {% num spots|length %} {% tr "listed spots" "তালিকাভুক্ত স্পট" %}{% if visited %} · <i class="bi bi-check2-circle"></i> {% tr "You've been here" "আপনি এখানে ঘুরেছেন" %}{% endif %}</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            {% if visited %}<span class="badge text-bg-success align-self-center"><i class="bi bi-check2-circle me-1"></i>{% tr "You've been here" "আপনি এখানে ঘুরেছেন" %}</span>{% endif %}
-            <a class="btn btn-primary" href="{% url 'trip_planner' %}?to={{ guide.slug }}&days=2"><i class="bi bi-calendar2-week me-1"></i>{% tr "Plan a trip here" "এখানে ট্রিপ প্ল্যান করুন" %}</a>
-            {% if user.is_authenticated %}<a class="btn btn-outline-primary" href="{% url 'trip_create' %}"><i class="bi bi-plus-circle me-1"></i>{% tr "Log a trip" "ট্রিপ যোগ করুন" %}</a>{% endif %}
+            <a class="btn btn-light" href="{% url 'trip_planner' %}?to={{ guide.slug }}&days=2"><i class="bi bi-calendar2-week me-1"></i>{% tr "Plan a trip here" "এখানে ট্রিপ প্ল্যান করুন" %}</a>
+            {% if user.is_authenticated %}<a class="btn btn-outline-light" href="{% url 'trip_create' %}"><i class="bi bi-plus-lg me-1"></i>{% tr "Log a trip" "ট্রিপ যোগ করুন" %}</a>{% endif %}
         </div>
     </div>
 </section>
 
-<section class="guide-facts mb-4">
-    <div class="guide-fact">
-        <span class="fact-label"><i class="bi bi-signpost me-1"></i>{% tr "From Dhaka" "ঢাকা থেকে" %}</span>
+<section class="fact-strip">
+    <div class="fact-tile">
+        <span class="fact-label"><i class="bi bi-signpost-2"></i>{% tr "From Dhaka" "ঢাকা থেকে" %}</span>
         {% if guide.slug == 'dhaka' %}
-        <span class="fact-value">{% tr "You are in the capital." "এটাই রাজধানী।" %}</span>
+        <span class="fact-value">{% tr "You are in the capital" "এটাই রাজধানী" %}</span>
         {% else %}
-        <span class="fact-value">~{% num road_km %} {% tr "km by road" "কিমি সড়কপথে" %}, {% tr "about" "প্রায়" %} {% num road_hours %} {% tr "hours" "ঘণ্টা" %}</span>
-        <div class="small text-muted mt-1">
-            <i class="bi bi-bus-front me-1"></i>{% tr "Bus" "বাস" %}
-            {% if guide.has_launch %} · <i class="bi bi-water me-1"></i>{% tr "Launch from Sadarghat" "সদরঘাট থেকে লঞ্চ" %}{% endif %}
-            {% if guide.has_air %} · <i class="bi bi-airplane me-1"></i>{% tr "Domestic flight" "অভ্যন্তরীণ ফ্লাইট" %}{% endif %}
-        </div>
+        <span class="fact-value">~{% num road_km %} {% tr "km" "কিমি" %} · {% num road_hours %} {% tr "hrs by road" "ঘণ্টা সড়কপথে" %}</span>
+        <span class="fact-sub">{% tr "Bus" "বাস" %}{% if guide.has_launch %} · {% tr "Launch" "লঞ্চ" %}{% endif %}{% if guide.has_air %} · {% tr "Flight" "ফ্লাইট" %}{% endif %}</span>
         {% endif %}
     </div>
-    <div class="guide-fact">
-        <span class="fact-label"><i class="bi bi-sun me-1"></i>{% tr "Best time to visit" "কখন যাবেন" %}</span>
+    <div class="fact-tile">
+        <span class="fact-label"><i class="bi bi-sun"></i>{% tr "Best time" "কখন যাবেন" %}</span>
         <span class="fact-value">{% pick guide.season_en guide.season_bn %}</span>
     </div>
-    <div class="guide-fact">
-        <span class="fact-label"><i class="bi bi-cup-hot me-1"></i>{% tr "Famous for" "বিখ্যাত" %}</span>
+    <div class="fact-tile">
+        <span class="fact-label"><i class="bi bi-cup-hot"></i>{% tr "Famous for" "বিখ্যাত" %}</span>
         <span class="fact-value">{% if guide.food_en %}{% pick guide.food_en guide.food_bn %}{% else %}{% tr "Local food and river fish" "স্থানীয় খাবার ও নদীর মাছ" %}{% endif %}</span>
     </div>
-    <div class="guide-fact">
-        <span class="fact-label"><i class="bi bi-wallet2 me-1"></i>{% tr "Traveler cost (Cholo Bd data)" "ভ্রমণ খরচ (Cholo Bd ডেটা)" %}</span>
+    <div class="fact-tile">
+        <span class="fact-label"><i class="bi bi-wallet2"></i>{% tr "Avg. trip cost" "গড় ট্রিপ খরচ" %}</span>
         {% if trip_stats.total %}
-        <span class="fact-value">Tk {{ trip_stats.avg_cost|intcomma }} {% tr "average per trip" "গড়ে প্রতি ট্রিপ" %}</span>
-        <div class="small text-muted mt-1">{% tr "From" "মোট" %} {% num trip_stats.total %} {% tr "logged trips" "টি লগ করা ট্রিপ থেকে" %}</div>
+        <span class="fact-value">Tk {{ trip_stats.avg_cost|intcomma }}</span>
+        <span class="fact-sub">{% tr "From" "মোট" %} {% num trip_stats.total %} {% tr "Cholo Bd trips" "টি Cholo Bd ট্রিপ থেকে" %}</span>
         {% else %}
-        <span class="fact-value">{% tr "No trips logged yet" "এখনো কোনো ট্রিপ লগ হয়নি" %}</span>
-        <div class="small text-muted mt-1">{% tr "Log your trip to help others plan." "আপনার ট্রিপ লগ করে অন্যদের সাহায্য করুন।" %}</div>
+        <span class="fact-value">{% tr "No data yet" "এখনো ডেটা নেই" %}</span>
+        <span class="fact-sub">{% tr "Log your trip to help others" "ট্রিপ লগ করে অন্যদের সাহায্য করুন" %}</span>
         {% endif %}
     </div>
 </section>
 
 {% if guide.note_en %}
-<div class="guide-note mb-4"><i class="bi bi-exclamation-triangle me-2"></i>{% pick guide.note_en guide.note_bn %}</div>
+<div class="guide-note"><i class="bi bi-exclamation-triangle"></i><span>{% pick guide.note_en guide.note_bn %}</span></div>
 {% endif %}
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <section class="card p-3 h-100">
-            <h2 class="h5 mb-3"><i class="bi bi-geo-alt me-2"></i>{% tr "Places to visit" "দর্শনীয় স্থান" %}</h2>
+        <section class="g-panel">
+            <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-geo-alt"></i></span>{% tr "Places to visit" "দর্শনীয় স্থান" %}</h2>
             {% if spots %}
-            <div class="spot-chip-list">
+            <div class="spot-grid">
                 {% for spot in spots %}
-                <span class="spot-chip">
-                    {% if user.is_authenticated %}<a href="{% url 'destination_detail' spot.id %}" class="text-decoration-none">{{ spot.name }}</a>{% else %}{{ spot.name }}{% endif %}
-                    <span class="text-muted small">· {{ spot.upazila.name }}</span>
-                    {% if spot.total_visits %}<span class="badge text-bg-light border ms-1">{% num spot.total_visits %}</span>{% endif %}
-                </span>
+                {% if user.is_authenticated %}<a class="spot-card" href="{% url 'destination_detail' spot.id %}">{% else %}<div class="spot-card">{% endif %}
+                    <span class="spot-index">{% num forloop.counter %}</span>
+                    <span>
+                        <strong>{{ spot.name }}</strong>
+                        <small>{{ spot.upazila.name }}{% if spot.total_visits %} · {% num spot.total_visits %} {% tr "visits" "ভিজিট" %}{% endif %}</small>
+                    </span>
+                {% if user.is_authenticated %}</a>{% else %}</div>{% endif %}
                 {% endfor %}
             </div>
             {% else %}
-            <p class="text-muted mb-0">{% tr "No spots listed for this district yet." "এই জেলার জন্য এখনো কোনো স্পট যোগ হয়নি।" %}</p>
+            <div class="empty-state py-4"><i class="bi bi-compass"></i>{% tr "No spots listed for this district yet." "এই জেলার জন্য এখনো কোনো স্পট যোগ হয়নি।" %}</div>
             {% endif %}
         </section>
     </div>
     <div class="col-lg-4">
-        <section class="card p-3 mb-4">
-            <h2 class="h6 mb-3"><i class="bi bi-telephone me-2"></i>{% tr "Emergency numbers" "জরুরি নম্বর" %}</h2>
-            <ul class="list-unstyled mb-0">
+        <section class="g-panel">
+            <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-telephone"></i></span>{% tr "Emergency numbers" "জরুরি নম্বর" %}</h2>
+            <ul class="contact-list">
                 {% for number, label_en, label_bn in emergency_contacts %}
-                <li class="d-flex justify-content-between gap-2 py-1 border-bottom"><span class="small">{% pick label_en label_bn %}</span><a class="fw-bold" href="tel:{{ number }}">{% num number %}</a></li>
+                <li><span>{% pick label_en label_bn %}</span><a href="tel:{{ number }}">{% num number %}</a></li>
                 {% endfor %}
             </ul>
         </section>
-        <section class="card p-3">
-            <h2 class="h6 mb-3"><i class="bi bi-compass me-2"></i>{% tr "Nearby districts" "কাছের জেলা" %}</h2>
-            <div class="d-flex flex-wrap gap-2">
+        <section class="g-panel">
+            <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-compass"></i></span>{% tr "Nearby districts" "কাছের জেলা" %}</h2>
+            <div class="nearby-list">
                 {% for other in nearby %}
-                <a class="division-chip" href="{% url 'district_detail' other.slug %}">{% pick other.name_en other.name_bn %}</a>
+                <a class="chip" href="{% url 'district_detail' other.slug %}">{% pick other.name_en other.name_bn %}</a>
                 {% endfor %}
             </div>
         </section>
     </div>
 </div>
 
-<p class="text-muted small mt-4 mb-0"><i class="bi bi-info-circle me-1"></i>{% tr "Distances and times are estimates. Fares, schedules and access rules change, so check before you travel." "দূরত্ব ও সময় আনুমানিক। ভাড়া, সময়সূচি ও প্রবেশের নিয়ম বদলাতে পারে, তাই যাওয়ার আগে যাচাই করে নিন।" %}</p>
+<p class="disclaimer"><i class="bi bi-info-circle"></i><span>{% tr "Distances and times are estimates. Fares, schedules and access rules change, so check before you travel." "দূরত্ব ও সময় আনুমানিক। ভাড়া, সময়সূচি ও প্রবেশের নিয়ম বদলাতে পারে, তাই যাওয়ার আগে যাচাই করে নিন।" %}</span></p>
 {% endblock %}

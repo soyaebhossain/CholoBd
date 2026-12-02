@@ -1539,6 +1539,23 @@ class LoginThrottle(models.Model):
         return f"Login throttle {self.key[:8]} ({self.failures})"
 
 
+class GoogleAccount(models.Model):
+    """Links a Cholo Bd user to a Google account (OpenID Connect subject)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="google_accounts",
+    )
+    google_sub = models.CharField(max_length=255, unique=True)
+    email = models.EmailField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user} ({self.email})"
+
+
 @receiver(post_save, sender=get_user_model())
 def ensure_profile_exists(sender, instance, created, **kwargs):
     if created:

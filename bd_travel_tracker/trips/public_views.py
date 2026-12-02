@@ -163,6 +163,7 @@ def robots_txt(request):
             "Disallow: /messages/",
             "Disallow: /settings/",
             "Disallow: /language/",
+            "Disallow: /auth/",
             f"Sitemap: {sitemap_url}",
             "",
         )

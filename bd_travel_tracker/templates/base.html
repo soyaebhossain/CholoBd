@@ -168,13 +168,13 @@
             </div>
         </div>
         <div class="app-footer-meta">
-            <span><i class="bi bi-shield-check me-1"></i>Clean and secure trip tracking</span>
-            <span><i class="bi bi-geo me-1"></i>Bangladesh-wide travel hierarchy</span>
+            <span><i class="bi bi-shield-check me-1"></i>{% tr "Clean and secure trip tracking" "নিরাপদ ট্রিপ ট্র্যাকিং" %}</span>
+            <span><i class="bi bi-geo me-1"></i>{% tr "All 64 districts covered" "৬৪ জেলার পূর্ণ কভারেজ" %}</span>
         </div>
         <div class="app-footer-policy-links" aria-label="Company and legal links">
-            <a href="{% url 'about' %}">About</a>
-            <a href="{% url 'privacy' %}">Privacy</a>
-            <a href="{% url 'terms' %}">Terms</a>
+            <a href="{% url 'about' %}">{% tr "About" "আমাদের সম্পর্কে" %}</a>
+            <a href="{% url 'privacy' %}">{% tr "Privacy" "গোপনীয়তা" %}</a>
+            <a href="{% url 'terms' %}">{% tr "Terms" "শর্তাবলি" %}</a>
         </div>
     </div>
 </footer>
@@ -185,16 +185,17 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold" id="communityAuthTitle"><i class="bi bi-people-fill me-2"></i>Join Community</h5>
+                <h5 class="modal-title fw-bold" id="communityAuthTitle"><i class="bi bi-people-fill me-2"></i>{% tr "Join Community" "কমিউনিটিতে যোগ দিন" %}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body pt-2">
-                <p class="mb-0 text-muted">To join Bangladesh Travel Community, please continue with Login / Sign up.</p>
-            </div>
-            <div class="modal-footer border-0 pt-0">
-                <a class="btn btn-primary" href="{% url 'login' %}?next={% url 'community_join' %}">
-                    <i class="bi bi-box-arrow-in-right me-1"></i>Login / Sign up
+                <p class="text-muted">{% tr "Join the Bangladesh travel community to ask questions, share tips and find travel buddies." "প্রশ্ন করতে, টিপস শেয়ার করতে আর ভ্রমণসঙ্গী খুঁজতে বাংলাদেশ ট্রাভেল কমিউনিটিতে যোগ দিন।" %}</p>
+                {% url 'community_join' as community_next %}
+                {% include 'registration/_google_button.html' with next=community_next %}
+                <a class="btn btn-primary w-100" href="{% url 'login' %}?next={% url 'community_join' %}">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Login with username" "ইউজারনেম দিয়ে লগইন" %}
                 </a>
+                <p class="small text-muted text-center mt-3 mb-0">{% tr "New here?" "নতুন?" %} <a href="{% url 'register' %}">{% tr "Create an account" "অ্যাকাউন্ট তৈরি করুন" %}</a></p>
             </div>
         </div>
     </div>

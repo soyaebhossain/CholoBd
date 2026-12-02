@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import guide_views, public_views, views
+from . import google_auth, guide_views, public_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -15,6 +15,8 @@ urlpatterns = [
     path("districts/<slug:slug>/", guide_views.district_detail, name="district_detail"),
     path("my-bangladesh/", guide_views.my_bangladesh, name="my_bangladesh"),
     path("trip-planner/", guide_views.trip_planner, name="trip_planner"),
+    path("auth/google/", google_auth.google_login, name="google_login"),
+    path("auth/google/callback/", google_auth.google_callback, name="google_callback"),
     path("language/<str:code>/", guide_views.set_language, name="set_language"),
     path("destinations/", views.destinations, name="destinations"),
     path("destinations/<int:spot_id>/", views.destination_detail, name="destination_detail"),

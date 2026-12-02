@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load cholo_i18n %}
 
 {% block title %}Login | Cholo Bd{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
@@ -7,14 +8,16 @@
 <div class="row justify-content-center">
     <div class="col-md-5">
         <div class="card p-4 auth-card">
-            <h1 class="h4 mb-3"><i class="bi bi-box-arrow-in-right me-2"></i>Login</h1>
+            <h1 class="h4 mb-1">{% tr "Welcome back" "আবার স্বাগতম" %}</h1>
+            <p class="text-muted small mb-4">{% tr "Log in to track trips and join the community." "ট্রিপ ট্র্যাক আর কমিউনিটিতে যোগ দিতে লগইন করুন।" %}</p>
+            {% include 'registration/_google_button.html' %}
             <form method="post">
                 {% csrf_token %}
                 {% if form.non_field_errors %}
                     <div class="alert alert-danger">{{ form.non_field_errors }}</div>
                 {% endif %}
                 <div class="mb-3">
-                    <label class="form-label" for="id_username">Username</label>
+                    <label class="form-label" for="id_username">{% tr "Username" "ইউজারনেম" %}</label>
                     <input
                         type="text"
                         class="form-control"
@@ -26,7 +29,7 @@
                     {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors }}</div>{% endif %}
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="id_password">Password</label>
+                    <label class="form-label" for="id_password">{% tr "Password" "পাসওয়ার্ড" %}</label>
                     <input
                         type="password"
                         class="form-control"
@@ -37,9 +40,9 @@
                     {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors }}</div>{% endif %}
                 </div>
                 {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-unlock me-1"></i>Login</button>
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-unlock me-1"></i>{% tr "Login" "লগইন" %}</button>
             </form>
-            <p class="text-muted mt-3 mb-0">No account? <a href="{% url 'register' %}">Register</a></p>
+            <p class="text-muted mt-3 mb-0">{% tr "No account?" "অ্যাকাউন্ট নেই?" %} <a href="{% url 'register' %}">{% tr "Create one" "তৈরি করুন" %}</a></p>
         </div>
     </div>
 </div>

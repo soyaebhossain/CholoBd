@@ -1,3 +1,4 @@
+from .google_auth import google_login_enabled
 from .models import CommunityNotification, UserProfile
 
 LANGUAGE_SESSION_KEY = "cholo_language"
@@ -28,4 +29,5 @@ def user_preferences(request):
         "active_theme": theme,
         "active_language": language,
         "notification_unread_count": notification_unread_count,
+        "google_login_enabled": google_login_enabled(),
     }

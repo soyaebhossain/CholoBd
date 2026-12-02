@@ -46,7 +46,7 @@
             }
             if (navigator.clipboard) {
                 navigator.clipboard.writeText(text + " " + url).then(function () {
-                    shareButton.innerHTML = '<i class="bi bi-check2 me-1"></i>' + (isBangla ? "কপি হয়েছে" : "Copied");
+                    shareButton.innerHTML = '<i class="bi bi-check2 me-1"></i>' + (isBangla ? "কপি হয়েছে" : "Link copied");
                 });
             }
         });

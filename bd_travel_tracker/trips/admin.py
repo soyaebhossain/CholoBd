@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.utils import timezone
 
 from .models import (
+    GoogleAccount,
     Album,
     AlbumItem,
     CommunityComment,
@@ -307,3 +308,10 @@ class MessageAdmin(admin.ModelAdmin):
 class MessageAttachmentAdmin(admin.ModelAdmin):
     list_display = ("id", "message", "created_at")
     list_filter = ("created_at",)
+
+
+@admin.register(GoogleAccount)
+class GoogleAccountAdmin(admin.ModelAdmin):
+    list_display = ("user", "email", "created_at", "last_login_at")
+    search_fields = ("user__username", "email")
+    readonly_fields = ("google_sub", "created_at", "last_login_at")
