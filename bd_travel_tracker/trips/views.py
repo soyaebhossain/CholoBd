@@ -3227,6 +3227,35 @@ def my_trips(request):
     return render(request, "trips/my_trips.html", context)
 
 
+def _trip_form_context(form, *, is_edit, trip):
+    """The add/edit trip page picks a spot with one search box; show the chosen one."""
+    from .guide_data import DISTRICT_GUIDES, find_guide
+
+    selected_spot = None
+    raw = form["spot"].value()
+    if raw and str(raw).isdigit():
+        spot = TourSpot.objects.select_related("upazila__district").filter(id=int(raw)).first()
+        if spot:
+            guide = find_guide(spot.upazila.district.name)
+            selected_spot = {
+                "id": spot.id,
+                "name": spot.name,
+                "upazila": spot.upazila.name,
+                "district_en": guide["name_en"] if guide else spot.upazila.district.name,
+                "district_bn": guide["name_bn"] if guide else spot.upazila.district.name,
+            }
+    return {
+        "form": form,
+        "is_edit": is_edit,
+        "trip": trip,
+        "selected_spot": selected_spot,
+        "all_guides": sorted(DISTRICT_GUIDES, key=lambda g: g["name_en"]),
+        "location_errors": [
+            error for name in ("division", "district", "upazila", "spot") for error in form[name].errors
+        ],
+    }
+
+
 @login_required
 def trip_create(request):
     if request.method == "POST":
@@ -3244,15 +3273,7 @@ def trip_create(request):
                 initial[field_name] = int(value)
         form = TripForm(initial=initial)
 
-    return render(
-        request,
-        "trips/trip_form.html",
-        {
-            "form": form,
-            "is_edit": False,
-            "trip": None,
-        },
-    )
+    return render(request, "trips/trip_form.html", _trip_form_context(form, is_edit=False, trip=None))
 
 
 @login_required
@@ -3269,15 +3290,7 @@ def trip_edit(request, trip_id):
     else:
         form = TripForm(instance=trip)
 
-    return render(
-        request,
-        "trips/trip_form.html",
-        {
-            "form": form,
-            "is_edit": True,
-            "trip": trip,
-        },
-    )
+    return render(request, "trips/trip_form.html", _trip_form_context(form, is_edit=True, trip=trip))
 
 
 @login_required

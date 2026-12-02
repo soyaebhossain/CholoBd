@@ -3066,3 +3066,33 @@ body.theme-light .auth-card {
     width: min(1116px, calc(100% - 2rem));
     margin: 1rem auto;
 }
+
+/* Add / edit trip: three simple steps */
+.trip-steps { max-width: 860px; margin: 0 auto; display: grid; gap: 1rem; }
+.trip-step-title { display: flex; align-items: center; gap: .6rem; font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; }
+.trip-step-num {
+    display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+    background: #0f5c46; color: #fff; font-size: .95rem; flex-shrink: 0;
+}
+.trip-spot-chosen {
+    display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; border-radius: 12px;
+    background: rgba(15, 92, 70, .08); border: 1px solid rgba(15, 92, 70, .25);
+}
+.trip-spot-chosen > i { font-size: 1.4rem; color: #0f5c46; }
+.trip-spot-chosen strong, .trip-spot-chosen small { display: block; }
+.trip-spot-chosen small { color: var(--bs-secondary-color); }
+.trip-spot-chosen .min-w-0 { min-width: 0; }
+.trip-spot-results { max-height: 18rem; }
+.trip-spot-insight { border-top: 1px dashed var(--bs-border-color); padding-top: .9rem; }
+.trip-cost-total { font-size: 1rem; font-weight: 700; color: #0f5c46; background: rgba(15, 92, 70, .08); border-radius: 999px; padding: .2rem .8rem; }
+.trip-steps-actions { display: flex; justify-content: flex-end; gap: .5rem; padding-bottom: 1rem; }
+@media (max-width: 575.98px) {
+    .trip-steps-actions { flex-direction: column-reverse; }
+    .trip-steps-actions .btn { width: 100%; }
+}
+@media (max-width: 575.98px) {
+    .trip-spot-insight .summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+    .trip-spot-insight .summary-tile { padding: .6rem; }
+    .trip-spot-insight .summary-tile span { font-size: .62rem; }
+    .trip-spot-insight .summary-tile strong { font-size: .95rem; }
+}

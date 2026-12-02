@@ -247,8 +247,9 @@ class TravelTrackerTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'<option value="{self.division.id}" selected>')
-        self.assertContains(response, f'<option value="{self.spot.id}" selected>')
+        self.assertContains(response, f'name="division" id="id_division" value="{self.division.id}"')
+        self.assertContains(response, f'name="spot" id="id_spot" value="{self.spot.id}"')
+        self.assertContains(response, f"<strong data-chosen-name>{self.spot.name}</strong>")
 
     def test_saved_spot_quick_save_redirects_to_next_url(self):
         self.client.force_login(self.user)

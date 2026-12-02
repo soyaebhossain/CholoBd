@@ -747,7 +747,7 @@ def planner_spot_search(request):
     if term:
         spots = spots.filter(name__icontains=term)
     rows = (
-        spots.values("id", "name", "category", "upazila__name", "upazila__district_id")
+        spots.values("id", "name", "category", "upazila_id", "upazila__name", "upazila__district_id", "upazila__district__division_id")
         .annotate(visits=Count("trips"))
         .order_by("-visits", "name")[: SPOT_FINDER_LIMIT * 3]
     )
@@ -765,6 +765,9 @@ def planner_spot_search(request):
             "id": row["id"],
             "name": row["name"],
             "upazila": row["upazila__name"] or "",
+            "upazila_id": row["upazila_id"],
+            "district_id": row["upazila__district_id"],
+            "division_id": row["upazila__district__division_id"],
             "district_en": guide["name_en"] if guide else "",
             "district_bn": guide["name_bn"] if guide else "",
             "visits": row["visits"],
