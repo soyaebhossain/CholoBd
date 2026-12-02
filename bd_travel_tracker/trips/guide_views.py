@@ -24,7 +24,17 @@ from .guide_data import (
     haversine_km,
 )
 from .route_options import route_options
-from .models import CommunityPost, District, DistrictMark, TourSpot, TravelMap, Trip, Upazila, UserProfile
+from .models import (
+    CommunityPost,
+    District,
+    DistrictMark,
+    TourSpot,
+    TravelMap,
+    Trip,
+    Upazila,
+    UserPrivacySettings,
+    UserProfile,
+)
 
 EMERGENCY_CONTACTS = [
     ("999", "National emergency (police, fire, ambulance)", "জাতীয় জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)"),
@@ -706,4 +716,155 @@ def spot_map(request):
                 "loggedIn": request.user.is_authenticated,
             },
         },
+    )
+
+
+# ---- Spot cost finder (trip planner) ---------------------------------------
+
+SPOT_FINDER_LIMIT = 40
+
+
+def _twin_spot_ids(spot, district_ids):
+    """Ids of the same spot stored again under a duplicate district row."""
+    key = _normalize_spot_name(spot.name)
+    rows = TourSpot.objects.filter(upazila__district_id__in=district_ids).values_list("id", "name")
+    return [spot_id for spot_id, name in rows if _normalize_spot_name(name) == key] or [spot.id]
+
+
+def planner_spot_search(request):
+    """Search all tour spots by name, optionally inside one district guide."""
+    term = (request.GET.get("q") or "").strip()[:60]
+    slug = request.GET.get("district") or ""
+    db_map = _db_district_map()
+    if slug and slug not in db_map:
+        return JsonResponse({"results": []})
+    if len(term) < 2 and not slug:
+        return JsonResponse({"results": [], "detail": "Type at least 2 letters or pick a district."})
+    slug_by_district = {district_id: key for key, ids in db_map.items() for district_id in ids}
+    spots = TourSpot.objects.all()
+    if slug:
+        spots = spots.filter(upazila__district_id__in=db_map[slug])
+    if term:
+        spots = spots.filter(name__icontains=term)
+    rows = (
+        spots.values("id", "name", "category", "upazila__name", "upazila__district_id")
+        .annotate(visits=Count("trips"))
+        .order_by("-visits", "name")[: SPOT_FINDER_LIMIT * 3]
+    )
+    results, seen = [], {}
+    for row in rows:
+        guide_slug = slug_by_district.get(row["upazila__district_id"])
+        guide = GUIDES_BY_SLUG.get(guide_slug)
+        key = (guide_slug, _normalize_spot_name(row["name"]))
+        if key in seen:
+            seen[key]["visits"] += row["visits"]
+            continue
+        if len(results) >= SPOT_FINDER_LIMIT:
+            continue
+        entry = {
+            "id": row["id"],
+            "name": row["name"],
+            "upazila": row["upazila__name"] or "",
+            "district_en": guide["name_en"] if guide else "",
+            "district_bn": guide["name_bn"] if guide else "",
+            "visits": row["visits"],
+        }
+        seen[key] = entry
+        results.append(entry)
+    return JsonResponse({"results": results}, json_dumps_params={"ensure_ascii": False})
+
+
+def _visitor_label(trip, public_ids):
+    if trip.user_id in public_ids:
+        profile = getattr(trip.user, "profile", None)
+        return (getattr(profile, "full_name", "") or trip.user.username).strip()
+    return ""
+
+
+def planner_spot_detail(request, spot_id):
+    """Plan cost estimate plus real visit history for one spot."""
+    try:
+        spot = TourSpot.objects.select_related("upazila__district").get(id=spot_id)
+    except TourSpot.DoesNotExist:
+        raise Http404("Spot not found")
+    guide = find_guide(spot.upazila.district.name)
+    start = GUIDES_BY_SLUG.get(request.GET.get("from", "dhaka")) or GUIDES_BY_SLUG["dhaka"]
+    days = _bounded_int(request.GET.get("days"), 2, 1, MAX_PLANNER_DAYS)
+    travelers = _bounded_int(request.GET.get("travelers"), 2, 1, MAX_PLANNER_TRAVELERS)
+    style_key = request.GET.get("style", "standard")
+    if style_key not in TRAVEL_STYLES:
+        style_key = "standard"
+
+    district_ids = _db_district_map().get(guide["slug"], [spot.upazila.district_id]) if guide else [spot.upazila.district_id]
+    spot_ids = _twin_spot_ids(spot, district_ids)
+    trips = Trip.objects.filter(spot_id__in=spot_ids).select_related("user", "user__profile")
+    stats = trips.aggregate(
+        total=Count("id"),
+        visitors=Count("user", distinct=True),
+        avg_cost=Avg("total_cost"),
+        avg_transport=Avg("transport_cost"),
+        avg_hotel=Avg("hotel_cost"),
+        avg_food=Avg("food_cost"),
+        avg_ticket=Avg("ticket_cost"),
+    )
+    recent = list(trips.order_by("-from_date", "-created_at")[:5])
+    public_ids = set(
+        UserPrivacySettings.objects.filter(user_id__in={t.user_id for t in recent}, trip_visibility="public").values_list(
+            "user_id", flat=True
+        )
+    )
+    history = []
+    for trip in recent:
+        nights = (trip.to_date - trip.from_date).days if trip.to_date else 0
+        history.append(
+            {
+                "visitor": _visitor_label(trip, public_ids),
+                "date": trip.from_date.isoformat(),
+                "days": max(1, nights + 1),
+                "hotel": trip.hotel_name or "",
+                "source": trip.trip_source,
+                "agency": trip.agency_name if trip.trip_source == "agency" else "",
+                "cost": round(float(trip.total_cost)),
+            }
+        )
+
+    estimate = None
+    plan_url = reverse("trip_planner")
+    if guide:
+        plan = build_trip_plan(start, [guide], days, travelers, style_key, {guide["slug"]: [spot]})
+        estimate = plan["budget"]
+        plan_url = (
+            f"{plan_url}?from={start['slug']}&to={guide['slug']}&days={days}&travelers={travelers}&style={style_key}"
+        )
+
+    def money(value):
+        return round(float(value)) if value is not None else None
+
+    return JsonResponse(
+        {
+            "spot": {
+                "id": spot.id,
+                "name": spot.name,
+                "category": spot.category,
+                "upazila": spot.upazila.name,
+                "district_en": guide["name_en"] if guide else spot.upazila.district.name,
+                "district_bn": guide["name_bn"] if guide else spot.upazila.district.name,
+                "guide_url": reverse("district_detail", args=[guide["slug"]]) if guide else "",
+            },
+            "settings": {"from_en": start["name_en"], "from_bn": start["name_bn"], "days": days, "travelers": travelers, "style": style_key},
+            "estimate": estimate,
+            "plan_url": plan_url,
+            "stats": {
+                "visits": stats["total"] or 0,
+                "visitors": stats["visitors"] or 0,
+                "avg_cost": money(stats["avg_cost"]),
+                "avg_transport": money(stats["avg_transport"]),
+                "avg_hotel": money(stats["avg_hotel"]),
+                "avg_food": money(stats["avg_food"]),
+                "avg_ticket": money(stats["avg_ticket"]),
+                "last_visit": history[0]["date"] if history else None,
+            },
+            "recent": history,
+        },
+        json_dumps_params={"ensure_ascii": False},
     )

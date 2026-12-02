@@ -2627,3 +2627,70 @@ class CommunityUpgradeTests(TestCase):
         self.author.profile.save()
         self.client.force_login(self.reader)
         self.assertContains(self.client.get(reverse("community")), "community-verified-badge")
+
+
+class SpotCostFinderTests(TestCase):
+    def setUp(self):
+        division = Division.objects.create(name="সিলেট")
+        self.district = District.objects.create(division=division, name="সিলেট")
+        twin = District.objects.create(division=division, name="Sylhet")
+        upazila = Upazila.objects.create(district=self.district, name="গোয়াইনঘাট")
+        twin_upazila = Upazila.objects.create(district=twin, name="Gowainghat")
+        self.spot = TourSpot.objects.create(upazila=upazila, name="রাতারগুল")
+        self.twin_spot = TourSpot.objects.create(upazila=twin_upazila, name="রাতারগুল")
+        TourSpot.objects.create(upazila=upazila, name="জাফলং")
+        self.public_user = User.objects.create_user(username="open_traveler", password="pass-12345-x")
+        self.public_user.profile.full_name = "Open Traveler"
+        self.public_user.profile.save()
+        UserPrivacySettings.objects.filter(user=self.public_user).update(trip_visibility="public")
+        self.private_user = User.objects.create_user(username="quiet_traveler", password="pass-12345-y")
+        for user, spot, cost, days_ago in (
+            (self.public_user, self.spot, "3000", 2),
+            (self.private_user, self.twin_spot, "5000", 9),
+        ):
+            Trip.objects.create(
+                user=user,
+                division=spot.upazila.district.division,
+                district=spot.upazila.district,
+                upazila=spot.upazila,
+                spot=spot,
+                from_date=timezone.now().date() - timezone.timedelta(days=days_ago),
+                hotel_name="Hill View",
+                transport_cost=Decimal(cost),
+            )
+
+    def test_planner_page_has_spot_finder(self):
+        response = self.client.get(reverse("trip_planner"))
+        self.assertContains(response, 'id="spot-finder"')
+        self.assertContains(response, "js/spot-finder.js")
+        self.assertContains(response, reverse("trip_planner") + "#spot-finder")
+
+    def test_search_merges_duplicate_districts(self):
+        response = self.client.get(reverse("planner_spot_search"), {"q": "রাতার"})
+        results = response.json()["results"]
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["visits"], 2)
+        self.assertEqual(results[0]["district_en"], "Sylhet")
+
+        by_district = self.client.get(reverse("planner_spot_search"), {"district": "sylhet"}).json()["results"]
+        self.assertEqual({row["name"] for row in by_district}, {"রাতারগুল", "জাফলং"})
+        self.assertEqual(self.client.get(reverse("planner_spot_search"), {"q": "a"}).json()["results"], [])
+
+    def test_detail_shows_estimate_and_recent_visits(self):
+        response = self.client.get(
+            reverse("planner_spot_detail", args=[self.spot.id]), {"days": 3, "travelers": 2, "style": "budget"}
+        )
+        data = response.json()
+        self.assertEqual(data["stats"]["visits"], 2)
+        self.assertEqual(data["stats"]["visitors"], 2)
+        self.assertEqual(data["stats"]["avg_cost"], 4000)
+        self.assertGreater(data["estimate"]["per_person"], 0)
+        self.assertIn("to=sylhet", data["plan_url"])
+        self.assertEqual(data["recent"][0]["visitor"], "Open Traveler")
+        self.assertEqual(data["recent"][0]["cost"], 3000)
+        # Travelers who keep trips private stay anonymous.
+        self.assertEqual(data["recent"][1]["visitor"], "")
+        self.assertNotIn("quiet_traveler", response.content.decode())
+
+    def test_detail_404_for_unknown_spot(self):
+        self.assertEqual(self.client.get(reverse("planner_spot_detail", args=[999999])).status_code, 404)

@@ -1699,3 +1699,73 @@ body.theme-dark .map-stage {
 .district-community-list small {
     color: var(--app-muted, #5f7268);
 }
+
+/* Spot cost finder (trip planner) */
+.spot-finder-results {
+    max-height: 26rem;
+    overflow-y: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    padding: .25rem;
+    contain: content;
+}
+.spot-finder-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    border-radius: 10px;
+    padding: .55rem .7rem;
+}
+.spot-finder-item:hover,
+.spot-finder-item:focus-visible { background: rgba(15, 92, 70, .07); }
+.spot-finder-item.active { background: rgba(15, 92, 70, .14); box-shadow: inset 3px 0 0 #0f5c46; }
+.spot-finder-item-text { display: flex; flex-direction: column; min-width: 0; }
+.spot-finder-item-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spot-finder-item-text small { color: var(--bs-secondary-color); }
+.spot-finder-visits {
+    flex-shrink: 0;
+    font-size: .78rem;
+    font-weight: 600;
+    color: #0f5c46;
+    background: rgba(15, 92, 70, .1);
+    border-radius: 999px;
+    padding: .1rem .55rem;
+}
+.spot-finder-detail {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    padding: 1rem;
+    min-height: 12rem;
+    transition: opacity .15s;
+}
+.spot-finder-detail.is-loading { opacity: .55; }
+.spot-finder-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 10rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+.spot-finder-empty i { font-size: 1.6rem; }
+.spot-finder-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; margin-bottom: .75rem; }
+.spot-finder-detail .summary-strip { margin-bottom: .5rem; }
+.spot-finder-history { list-style: none; padding: 0; margin: 0; }
+.spot-finder-history li {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .55rem 0;
+    border-bottom: 1px dashed var(--bs-border-color);
+}
+.spot-finder-history li:last-child { border-bottom: 0; }
+.spot-finder-history-who { display: flex; flex-direction: column; min-width: 0; }
+.spot-finder-history-cost { font-weight: 700; white-space: nowrap; }
