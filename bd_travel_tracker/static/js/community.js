@@ -149,22 +149,39 @@
 
     function renderCommentSuggestions(container) {
         const list = container.querySelector('.js-comment-suggestions');
-        const textarea = container.querySelector('textarea');
-        if (!list || !textarea) {
+        if (!list) {
             return;
         }
 
         const seed = Number(container.dataset.suggestionSeed || '0');
         const suggestions = rotateSuggestions(buildCommentSuggestions(container), seed, 6);
-        list.innerHTML = suggestions
-            .map((suggestion) => `<button type="button" class="community-comment-suggestion-chip">${escapeHtml(suggestion)}</button>`)
-            .join('');
-
-        list.querySelectorAll('.community-comment-suggestion-chip').forEach((button) => {
-            button.addEventListener('click', () => {
-                insertIntoField(textarea, button.textContent || '', { replace: true, append: false });
-            });
+        const chips = list.children;
+        // Reuse the existing chips and only swap their text, so a refresh does not
+        // rebuild DOM nodes or re-attach listeners (keeps the click fast, good INP).
+        suggestions.forEach((suggestion, index) => {
+            let chip = chips[index];
+            if (!chip) {
+                chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'community-comment-suggestion-chip';
+                list.appendChild(chip);
+            }
+            if (chip.textContent !== suggestion) {
+                chip.textContent = suggestion;
+            }
         });
+        while (chips.length > suggestions.length) {
+            list.lastElementChild.remove();
+        }
+    }
+
+    // Run non-urgent work after the browser has painted the click response.
+    function afterNextPaint(callback) {
+        if (window.scheduler && typeof window.scheduler.yield === 'function') {
+            window.scheduler.yield().then(callback);
+            return;
+        }
+        requestAnimationFrame(() => setTimeout(callback, 0));
     }
 
     function normalizeTargetSelector(value) {
@@ -529,11 +546,28 @@
 
         renderCommentSuggestions(container);
 
+        const suggestionList = container.querySelector('.js-comment-suggestions');
+        if (suggestionList && textarea) {
+            suggestionList.addEventListener('click', (event) => {
+                const chip = event.target.closest('.community-comment-suggestion-chip');
+                if (chip) {
+                    insertIntoField(textarea, chip.textContent || '', { replace: true, append: false });
+                }
+            });
+        }
+
         if (refreshButton) {
             refreshButton.addEventListener('click', () => {
+                if (refreshButton.dataset.busy === '1') {
+                    return;
+                }
+                refreshButton.dataset.busy = '1';
                 const nextSeed = Number(container.dataset.suggestionSeed || '0') + 1;
                 container.dataset.suggestionSeed = String(nextSeed);
-                renderCommentSuggestions(container);
+                afterNextPaint(() => {
+                    renderCommentSuggestions(container);
+                    refreshButton.dataset.busy = '0';
+                });
             });
         }
 
