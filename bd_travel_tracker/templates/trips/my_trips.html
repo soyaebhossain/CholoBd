@@ -15,14 +15,33 @@
 {% block content %}
 <section class="app-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div>
-        <h1 class="h3 mb-1"><i class="bi bi-journal-check me-2"></i>My Trips</h1>
-        <p class="text-muted mb-0">Trip summary, reminders, and full travel log in one place.</p>
+        <h1 class="h3 mb-1"><i class="bi bi-journal-check me-2"></i>{% tr "My Trips" "আমার ট্রিপ" %}</h1>
+        <p class="text-muted mb-0">{% tr "Trip summary, reminders, and full travel log in one place." "ট্রিপের হিসাব, রিমাইন্ডার আর ভ্রমণের লগ এক জায়গায়।" %}</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{% url 'trip_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add New Trip</a>
         <a href="{% url 'travel_map' %}" class="btn btn-outline-primary"><i class="bi bi-geo-alt me-1"></i>Open Travel Map</a>
     </div>
 </section>
+
+<nav class="trip-tools mb-4" aria-label="{% tr 'Trip tools' 'ট্রিপ টুলস' %}">
+    <a class="trip-tool" href="#next-trip-alert">
+        <span class="trip-tool-icon"><i class="bi bi-bell"></i></span>
+        <span><strong>{% tr "Set a reminder" "রিমাইন্ডার দিন" %}</strong><small>{% tr "Alert before your trip, add to phone calendar" "ট্রিপের আগে অ্যালার্ট, ফোনের ক্যালেন্ডারে যোগ" %}</small></span>
+    </a>
+    <a class="trip-tool" href="{% if upcoming_guide %}{% url 'district_detail' upcoming_guide.slug %}#how-to-go{% else %}{% url 'trip_planner' %}{% endif %}">
+        <span class="trip-tool-icon"><i class="bi bi-signpost-split"></i></span>
+        <span><strong>{% tr "Compare routes" "রুট তুলনা" %}</strong><small>{% tr "Fastest, cheapest and most comfortable way" "দ্রুত, কম খরচ আর আরামের পথ" %}</small></span>
+    </a>
+    <a class="trip-tool" href="{% url 'travel_map' %}">
+        <span class="trip-tool-icon"><i class="bi bi-pin-map"></i></span>
+        <span><strong>{% tr "Spots and facilities" "স্পট ও সুবিধা" %}</strong><small>{% tr "Hotels and places near each spot" "প্রতিটি স্পটের কাছে হোটেল ও জায়গা" %}</small></span>
+    </a>
+    <a class="trip-tool" href="{% url 'my_bangladesh' %}">
+        <span class="trip-tool-icon"><i class="bi bi-palette"></i></span>
+        <span><strong>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</strong><small>{% tr "Colour the districts you visited" "ঘোরা জেলাগুলো রং করুন" %}</small></span>
+    </a>
+</nav>
 
 <section class="row g-3 mb-4">
     <div class="col-6 col-lg-2">
@@ -88,7 +107,7 @@
             <div class="col-lg-5 d-flex">
                 <div class="next-alert-box w-100">
                     <div class="next-alert-header">
-                        <h2 class="next-alert-title mb-2"><i class="bi bi-bell-fill me-2"></i>Next Trip Alert</h2>
+                        <h2 class="next-alert-title mb-2"><i class="bi bi-bell-fill me-2"></i>{% tr "Next Trip Alert" "পরের ট্রিপের রিমাইন্ডার" %}</h2>
                         {% if upcoming_reminder %}
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
                             <span class="badge text-bg-success px-3 py-2">{{ upcoming_reminder.title }}</span>

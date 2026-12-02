@@ -2425,3 +2425,42 @@ class GoogleLoginTests(TestCase):
             self.assertNotContains(self.client.get(reverse("login")), reverse("google_login"))
             response = self.client.get(reverse("google_login"))
             self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+
+
+class EasyLoginTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="rafi", email="Rafi@Example.com", password="secret123")
+
+    def test_login_page_offers_email_remember_me_and_signup(self):
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, 'name="remember_me"')
+        self.assertContains(response, "data-toggle-password")
+        self.assertContains(response, reverse("register"))
+
+    def test_visitor_navbar_shows_login_button(self):
+        response = self.client.get(reverse("districts"))
+        self.assertContains(response, "nav-login-btn")
+        self.assertContains(response, f'{reverse("login")}?next=')
+
+    def test_login_with_email_case_insensitive(self):
+        response = self.client.post(reverse("login"), {"username": "rafi@example.com", "password": "secret123"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.id)
+
+    def test_wrong_password_shows_bilingual_error(self):
+        response = self.client.post(reverse("login"), {"username": "rafi", "password": "nope"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "password is wrong")
+
+    def test_duplicate_email_falls_back_to_username(self):
+        User.objects.create_user(username="other", email="rafi@example.com", password="x-pass-123")
+        response = self.client.post(reverse("login"), {"username": "rafi@example.com", "password": "secret123"})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_remember_me_controls_session_length(self):
+        self.client.post(reverse("login"), {"username": "rafi", "password": "secret123", "remember_me": "on"})
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+        self.client.logout()
+        self.client.post(reverse("login"), {"username": "rafi", "password": "secret123"})
+        self.assertTrue(self.client.session.get_expire_at_browser_close())

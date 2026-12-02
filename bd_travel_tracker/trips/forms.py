@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.utils import timezone
 
@@ -49,6 +49,20 @@ def _validate_profile_media(cleaned_data):
         label="Cover photo",
     )
     return cleaned_data
+
+
+class TravelLoginForm(AuthenticationForm):
+    """Log in with a username or an email address, with an optional remember me."""
+
+    remember_me = forms.BooleanField(required=False, initial=True)
+
+    def clean_username(self):
+        value = (self.cleaned_data.get("username") or "").strip()
+        if "@" in value:
+            matches = list(User.objects.filter(email__iexact=value).values_list("username", flat=True)[:2])
+            if len(matches) == 1:
+                return matches[0]
+        return value
 
 
 class RegisterForm(UserCreationForm):

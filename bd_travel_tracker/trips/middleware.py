@@ -8,13 +8,13 @@ import uuid
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
+from .forms import TravelLoginForm
 from .models import LoginThrottle, UserProfile
 
 
@@ -89,7 +89,7 @@ class LoginThrottleMiddleware:
             response = render(
                 request,
                 "registration/login.html",
-                {"form": AuthenticationForm(request=request)},
+                {"form": TravelLoginForm(request=request)},
                 status=429,
             )
             response.headers["Retry-After"] = str(retry_after)

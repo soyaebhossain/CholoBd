@@ -28,6 +28,7 @@ from .forms import (
     ProfileAvatarUploadForm,
     ProfileCoverUploadForm,
     RegisterForm,
+    TravelLoginForm,
     SavedSpotForm,
     StoryForm,
     TravelHistoryForm,
@@ -486,9 +487,19 @@ def _build_next_trip_route_context(reminder):
     }
 
 
+REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30
+
+
 class TravelLoginView(LoginView):
     template_name = "registration/login.html"
     redirect_authenticated_user = True
+    form_class = TravelLoginForm
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # Remember me keeps the session for 30 days; otherwise it ends when the browser closes.
+        self.request.session.set_expiry(REMEMBER_ME_SECONDS if form.cleaned_data.get("remember_me") else 0)
+        return response
 
     def get_success_url(self):
         if _needs_profile_completion(self.request.user):

@@ -37,6 +37,9 @@
             <i class="bi bi-map-fill me-2"></i>
             Cholo Bd
         </a>
+        {% if not user.is_authenticated and request.path != '/accounts/login/' %}
+        <a class="btn btn-primary btn-sm rounded-pill px-3 ms-auto me-2 d-lg-none nav-login-btn" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Log in" "লগইন" %}</a>
+        {% endif %}
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -117,14 +120,9 @@
                     </ul>
                 </li>
                 {% else %}
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-person-circle me-1"></i>{% tr "Account" "অ্যাকাউন্ট" %}
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end account-dropdown">
-                        <li><a class="dropdown-item" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right"></i>{% tr "Login" "লগইন" %}</a></li>
-                        <li><a class="dropdown-item" href="{% url 'register' %}"><i class="bi bi-person-plus"></i>{% tr "Sign Up" "সাইন আপ" %}</a></li>
-                    </ul>
+                <li class="nav-item nav-auth-actions">
+                    <a class="nav-link nav-signup-link" href="{% url 'register' %}">{% tr "Sign up" "সাইন আপ" %}</a>
+                    <a class="btn btn-primary btn-sm rounded-pill px-3 nav-login-btn" href="{% url 'login' %}{% if request.path != '/' and request.path != '/accounts/login/' %}?next={{ request.get_full_path|urlencode }}{% endif %}"><i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Log in" "লগইন" %}</a>
                 </li>
                 {% endif %}
                 <li class="nav-item">
@@ -224,7 +222,7 @@
                 {% url 'community_join' as community_next %}
                 {% include 'registration/_google_button.html' with next=community_next %}
                 <a class="btn btn-primary w-100" href="{% url 'login' %}?next={% url 'community_join' %}">
-                    <i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Login with username" "ইউজারনেম দিয়ে লগইন" %}
+                    <i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Log in with username or email" "ইউজারনেম বা ইমেইল দিয়ে লগইন" %}
                 </a>
                 <p class="small text-muted text-center mt-3 mb-0">{% tr "New here?" "নতুন?" %} <a href="{% url 'register' %}">{% tr "Create an account" "অ্যাকাউন্ট তৈরি করুন" %}</a></p>
             </div>

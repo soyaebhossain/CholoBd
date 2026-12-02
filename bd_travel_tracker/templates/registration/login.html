@@ -1,49 +1,80 @@
 {% extends 'base.html' %}
 {% load cholo_i18n %}
 
-{% block title %}Login | Cholo Bd{% endblock %}
+{% block title %}{% tr "Login" "লগইন" %} | Cholo Bd{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <div class="card p-4 auth-card">
-            <h1 class="h4 mb-1">{% tr "Welcome back" "আবার স্বাগতম" %}</h1>
-            <p class="text-muted small mb-4">{% tr "Log in to track trips and join the community." "ট্রিপ ট্র্যাক আর কমিউনিটিতে যোগ দিতে লগইন করুন।" %}</p>
+<div class="auth-shell">
+    <div class="card auth-card auth-card-wide">
+        <div class="auth-side d-none d-md-flex">
+            <span class="auth-side-badge"><i class="bi bi-compass"></i>Cholo Bd</span>
+            <h2>{% tr "Your trips, one account" "আপনার সব ট্রিপ, এক অ্যাকাউন্টে" %}</h2>
+            <ul class="auth-perks">
+                <li><i class="bi bi-bell"></i>{% tr "Trip reminders on your phone calendar" "ফোনের ক্যালেন্ডারে ট্রিপ রিমাইন্ডার" %}</li>
+                <li><i class="bi bi-signpost-split"></i>{% tr "Compare bus, train, launch and flight" "বাস, ট্রেন, লঞ্চ, ফ্লাইট তুলনা" %}</li>
+                <li><i class="bi bi-palette"></i>{% tr "Save and share your travel map" "নিজের ভ্রমণ ম্যাপ সেভ ও শেয়ার" %}</li>
+                <li><i class="bi bi-people"></i>{% tr "Join the travel community" "ট্রাভেল কমিউনিটিতে যোগ দিন" %}</li>
+            </ul>
+        </div>
+        <div class="auth-main">
+            <h1 class="h4 mb-1">{% tr "Log in" "লগইন করুন" %}</h1>
+            <p class="text-muted small mb-4">{% tr "Use your username or email and password." "ইউজারনেম বা ইমেইল আর পাসওয়ার্ড দিন।" %}</p>
             {% include 'registration/_google_button.html' %}
-            <form method="post">
+            <form method="post" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}
-                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                    <div class="alert alert-danger small" role="alert">{% tr "Username/email or password is wrong. Please try again." "ইউজারনেম/ইমেইল বা পাসওয়ার্ড ভুল। আবার চেষ্টা করুন।" %}</div>
                 {% endif %}
                 <div class="mb-3">
-                    <label class="form-label" for="id_username">{% tr "Username" "ইউজারনেম" %}</label>
-                    <input
-                        type="text"
-                        class="form-control"
-                        name="username"
-                        id="id_username"
-                        value="{{ form.username.value|default_if_none:'' }}"
-                        required
-                    >
+                    <label class="form-label" for="id_username">{% tr "Username or email" "ইউজারনেম বা ইমেইল" %}</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" name="username" id="id_username"
+                            value="{{ form.username.value|default_if_none:'' }}"
+                            autocomplete="username" autocapitalize="none" spellcheck="false" autofocus required>
+                    </div>
                     {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors }}</div>{% endif %}
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="id_password">{% tr "Password" "পাসওয়ার্ড" %}</label>
-                    <input
-                        type="password"
-                        class="form-control"
-                        name="password"
-                        id="id_password"
-                        required
-                    >
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control" name="password" id="id_password" autocomplete="current-password" required>
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="id_password"
+                            aria-label="{% tr 'Show password' 'পাসওয়ার্ড দেখুন' %}" aria-pressed="false"><i class="bi bi-eye"></i></button>
+                    </div>
                     {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors }}</div>{% endif %}
                 </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" name="remember_me" id="id_remember_me"
+                            {% if not form.is_bound or form.remember_me.value %}checked{% endif %}>
+                        <label class="form-check-label small" for="id_remember_me">{% tr "Keep me logged in" "লগইন থাকুক" %}</label>
+                    </div>
+                </div>
                 {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-unlock me-1"></i>{% tr "Login" "লগইন" %}</button>
+                <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Log in" "লগইন" %}</button>
             </form>
-            <p class="text-muted mt-3 mb-0">{% tr "No account?" "অ্যাকাউন্ট নেই?" %} <a href="{% url 'register' %}">{% tr "Create one" "তৈরি করুন" %}</a></p>
+            <div class="auth-switch">
+                <span>{% tr "New to Cholo Bd?" "Cholo Bd তে নতুন?" %}</span>
+                <a class="btn btn-outline-primary w-100" href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}"><i class="bi bi-person-plus me-1"></i>{% tr "Create a free account" "ফ্রি অ্যাকাউন্ট খুলুন" %}</a>
+            </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var input = document.getElementById(button.dataset.togglePassword);
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(show));
+        button.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+    });
+});
+</script>
 {% endblock %}
