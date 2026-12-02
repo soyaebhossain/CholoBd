@@ -1,4 +1,5 @@
-const CACHE_NAME = "cholo-bd-shell-v1";
+// Bump this whenever CSS/JS changes in a way old copies would break.
+const CACHE_NAME = "cholo-bd-shell-v2";
 const OFFLINE_URL = "/offline/";
 const PUBLIC_ASSETS = [
   OFFLINE_URL,
@@ -32,16 +33,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith("/static/")) return;
 
+  // Network first so a new deploy shows up at once; the cache is only an offline fallback.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request).then((response) => {
+    fetch(request)
+      .then((response) => {
         if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
         return response;
-      });
-      return cached || network;
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });
