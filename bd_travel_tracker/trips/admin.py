@@ -2,6 +2,11 @@ from django.contrib import admin
 from django.utils import timezone
 
 from .models import (
+    CommunityCommentVote,
+    CommunityReport,
+    DistrictMark,
+    GoogleAccount,
+    TravelMap,
     Album,
     AlbumItem,
     CommunityComment,
@@ -119,12 +124,15 @@ class UserProfileAdmin(admin.ModelAdmin):
         "account_type",
         "agency_name",
         "company_verification_status",
+        "verified_badge",
         "full_name",
         "phone",
         "preferred_language",
         "theme_mode",
     )
+    list_editable = ("verified_badge",)
     list_filter = (
+        "verified_badge",
         "account_type",
         "company_verification_status",
         "preferred_language",
@@ -203,8 +211,8 @@ class CommunityCommentInline(admin.TabularInline):
 
 @admin.register(CommunityPost)
 class CommunityPostAdmin(admin.ModelAdmin):
-    list_display = ("id", "title", "post_type", "user", "district", "spot", "is_resolved", "created_at")
-    list_filter = ("post_type", "is_resolved", "created_at", "district")
+    list_display = ("id", "title", "post_type", "user", "district", "spot", "is_resolved", "is_hidden", "created_at")
+    list_filter = ("post_type", "is_resolved", "is_hidden", "created_at", "district")
     search_fields = ("title", "content", "hashtags", "location_name", "user__username", "spot__name")
     inlines = [CommunityCommentInline]
 
@@ -307,3 +315,49 @@ class MessageAdmin(admin.ModelAdmin):
 class MessageAttachmentAdmin(admin.ModelAdmin):
     list_display = ("id", "message", "created_at")
     list_filter = ("created_at",)
+
+
+@admin.register(GoogleAccount)
+class GoogleAccountAdmin(admin.ModelAdmin):
+    list_display = ("user", "email", "created_at", "last_login_at")
+    search_fields = ("user__username", "email")
+    readonly_fields = ("google_sub", "created_at", "last_login_at")
+
+
+@admin.register(TravelMap)
+class TravelMapAdmin(admin.ModelAdmin):
+    list_display = ("user", "title", "is_public", "updated_at")
+    list_filter = ("is_public",)
+    search_fields = ("user__username", "title")
+    readonly_fields = ("share_code", "created_at", "updated_at")
+
+
+@admin.register(DistrictMark)
+class DistrictMarkAdmin(admin.ModelAdmin):
+    list_display = ("user", "district_slug", "status", "updated_at")
+    list_filter = ("status",)
+    search_fields = ("user__username", "district_slug")
+
+
+@admin.register(CommunityReport)
+class CommunityReportAdmin(admin.ModelAdmin):
+    list_display = ("id", "reason", "status", "post", "comment", "reporter", "created_at", "reviewed_by")
+    list_filter = ("status", "reason", "created_at")
+    search_fields = ("details", "post__title", "comment__content", "reporter__username")
+    raw_id_fields = ("post", "comment", "reporter", "reviewed_by")
+    actions = ("hide_reported_posts", "dismiss_reports")
+
+    @admin.action(description="Hide the reported posts")
+    def hide_reported_posts(self, request, queryset):
+        CommunityPost.objects.filter(id__in=queryset.values("post_id")).update(is_hidden=True)
+        queryset.update(status="actioned", reviewed_at=timezone.now(), reviewed_by=request.user)
+
+    @admin.action(description="Dismiss (no action needed)")
+    def dismiss_reports(self, request, queryset):
+        queryset.update(status="dismissed", reviewed_at=timezone.now(), reviewed_by=request.user)
+
+
+@admin.register(CommunityCommentVote)
+class CommunityCommentVoteAdmin(admin.ModelAdmin):
+    list_display = ("id", "comment", "user", "created_at")
+    raw_id_fields = ("comment", "user")

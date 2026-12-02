@@ -20,5 +20,11 @@
       "src": "/(.*)",
       "dest": "/api/index.py"
     }
+  ],
+  "crons": [
+    {
+      "path": "/cron/community-digest/",
+      "schedule": "0 3 * * 5"
+    }
   ]
 }

@@ -1,6 +1,7 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
-from . import public_views, views
+from . import community_extras, google_auth, guide_views, public_views, reminders, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -11,6 +12,20 @@ urlpatterns = [
     path("terms/", public_views.terms, name="terms"),
     path("offline/", public_views.offline, name="offline"),
     path("account-entry/", views.account_entry, name="account_entry"),
+    path("districts/", guide_views.districts, name="districts"),
+    path("districts/<slug:slug>/", guide_views.district_detail, name="district_detail"),
+    path("my-bangladesh/", guide_views.my_bangladesh, name="my_bangladesh"),
+    path("my-bangladesh/marks/", guide_views.my_map_marks, name="my_map_marks"),
+    path("my-bangladesh/share/", guide_views.my_map_share, name="my_map_share"),
+    path("map/<str:code>/", guide_views.shared_map, name="shared_map"),
+    path("trip-planner/", guide_views.trip_planner, name="trip_planner"),
+    path("trip-planner/places/", guide_views.spot_map, name="travel_map"),
+    path("trip-planner/cost/", guide_views.spot_cost_finder, name="spot_cost_finder"),
+    path("api/planner/spots/", guide_views.planner_spot_search, name="planner_spot_search"),
+    path("api/planner/spots/<int:spot_id>/", guide_views.planner_spot_detail, name="planner_spot_detail"),
+    path("auth/google/", google_auth.google_login, name="google_login"),
+    path("auth/google/callback/", google_auth.google_callback, name="google_callback"),
+    path("language/<str:code>/", guide_views.set_language, name="set_language"),
     path("destinations/", views.destinations, name="destinations"),
     path("destinations/<int:spot_id>/", views.destination_detail, name="destination_detail"),
     path("community/join/", views.community_join, name="community_join"),
@@ -27,6 +42,19 @@ urlpatterns = [
     path("community/saved/", views.community_saved_posts, name="community_saved_posts"),
     path("community/media/", views.community_media_gallery, name="community_media_gallery"),
     path("community/members/", views.community_members, name="community_members"),
+    path("community/travel-buddies/", views.community_travel_buddies, name="community_travel_buddies"),
+    path("community/guidelines/", community_extras.community_guidelines, name="community_guidelines"),
+    path("community/moderation/", community_extras.moderation_queue, name="community_moderation"),
+    path("community/post/<int:post_id>/report/", community_extras.report_content, name="community_report_post"),
+    path(
+        "community/post/<int:post_id>/comment/<int:comment_id>/report/",
+        community_extras.report_content,
+        name="community_report_comment",
+    ),
+    path("community/post/<int:post_id>/resolve/", community_extras.toggle_resolved, name="community_toggle_resolved"),
+    path("community/comment/<int:comment_id>/accept/", community_extras.accept_answer, name="community_accept_answer"),
+    path("community/comment/<int:comment_id>/vote/", community_extras.vote_comment, name="community_vote_comment"),
+    path("cron/community-digest/", community_extras.digest_cron, name="community_digest_cron"),
     path("community/post/create/", views.community_create_post, name="community_create_post"),
     path("community/post/<int:post_id>/comment/", views.community_add_comment, name="community_add_comment"),
     path("community/comment/<int:comment_id>/edit/", views.community_edit_comment, name="community_edit_comment"),
@@ -42,6 +70,7 @@ urlpatterns = [
     path("register/", views.register_view, name="register"),
     path("travelers/<int:user_id>/", views.traveler_profile, name="traveler_profile"),
     path("trips/", views.my_trips, name="my_trips"),
+    path("trips/reminders/<int:reminder_id>/calendar.ics", reminders.reminder_calendar, name="reminder_calendar"),
     path("trips/add/", views.trip_create, name="trip_create"),
     path("trips/<int:trip_id>/", views.trip_detail, name="trip_detail"),
     path("trips/<int:trip_id>/edit/", views.trip_edit, name="trip_edit"),
@@ -61,7 +90,8 @@ urlpatterns = [
     path("profile/", views.profile_view, name="profile"),
     path("settings/", views.settings_view, name="settings"),
     path("settings/<slug:section>/", views.settings_view, name="settings_section"),
-    path("travel-map/", views.travel_map, name="travel_map"),
+    path("travel-map/", RedirectView.as_view(pattern_name="travel_map", permanent=True, query_string=True)),
+    path("api/spot-map/", guide_views.spot_map_data, name="spot_map_data"),
     path("api/districts/", views.api_districts, name="api_districts"),
     path("api/upazilas/", views.api_upazilas, name="api_upazilas"),
     path("api/spots/", views.api_spots, name="api_spots"),

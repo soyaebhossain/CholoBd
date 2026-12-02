@@ -1,15 +1,18 @@
-{% load humanize %}
-<article class="card h-100 community-post-card" id="post-{{ post.id }}">
+{% load humanize cholo_i18n %}
+<article class="card h-100 community-post-card{% if post.is_hidden %} is-hidden-post{% endif %}" id="post-{{ post.id }}">
     <div class="card-body">
+        {% if post.is_hidden %}
+        <div class="alert alert-warning small py-2 mb-3"><i class="bi bi-eye-slash me-1"></i>{% tr "This post is hidden while our team reviews reports. Only you and moderators can see it." "রিপোর্ট যাচাই চলছে, তাই পোস্টটি লুকানো আছে। শুধু আপনি আর মডারেটর দেখতে পাচ্ছেন।" %}</div>
+        {% endif %}
         <div class="community-post-header mb-3">
             <div class="community-post-author">
                 {% if post.can_view_profile %}
                 <div class="community-avatar-wrap">
-                    <button type="button" class="btn p-0 border-0 bg-transparent js-mini-profile" data-user-id="{{ post.user.id }}" aria-label="View profile">
+                    <button type="button" class="btn p-0 border-0 bg-transparent js-mini-profile" data-user-id="{{ post.user.id }}" aria-label="{% tr 'View profile' 'প্রোফাইল দেখুন' %}">
                         {% if post.author_avatar %}
-                        <img class="community-avatar" src="{{ post.author_avatar }}" alt="{{ post.author_name }}">
+                        <img class="community-avatar" src="{{ post.author_avatar }}" alt="{{ post.author_name }}" loading="lazy">
                         {% else %}
-                        <span class="community-avatar-placeholder"><i class="bi bi-person"></i></span>
+                        <span class="community-avatar-placeholder community-avatar-initial" data-initial="{{ post.author_name|first|upper }}">{{ post.author_name|first|upper }}</span>
                         {% endif %}
                     </button>
                     {% if post.author_is_online %}<span class="community-online-dot"></span>{% endif %}
@@ -24,6 +27,7 @@
                         {% else %}
                         {{ post.author_name }}
                         {% endif %}
+                        {% if post.author_badge %}<span class="community-verified-badge" title="{% tx post.author_badge_label %}"><i class="bi bi-patch-check-fill"></i>{% tx post.author_badge_label %}</span>{% endif %}
                     </h3>
                     <div class="community-post-author-line">
                         <span>{{ post.created_at|naturaltime }}</span>
@@ -31,22 +35,58 @@
                     </div>
                 </div>
             </div>
-            <div class="community-post-state text-end">
-                <span class="badge text-bg-primary-subtle border border-primary-subtle">{{ post.get_post_type_display }}</span>
-                {% if post.is_resolved %}
-                <div class="mt-1"><span class="badge text-bg-success">Resolved</span></div>
-                {% endif %}
+            <div class="community-post-state">
+                <span class="badge community-type-badge">{% tx post.get_post_type_display %}</span>
+                {% if post.is_resolved %}<span class="badge community-solved-badge"><i class="bi bi-check-circle-fill me-1"></i>{% tr "Solved" "সমাধান হয়েছে" %}</span>{% endif %}
+                <div class="dropdown">
+                    <button type="button" class="community-post-more" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% tr 'Post options' 'পোস্টের অপশন' %}"><i class="bi bi-three-dots"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% if post.can_manage %}
+                        {% if post.is_question %}
+                        <li>
+                            <form method="post" action="{% url 'community_toggle_resolved' post.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ current_path_with_query }}">
+                                <button type="submit" class="dropdown-item"><i class="bi {% if post.is_resolved %}bi-arrow-counterclockwise{% else %}bi-check-circle{% endif %} me-2"></i>{% if post.is_resolved %}{% tr "Mark as not solved" "সমাধান হয়নি করুন" %}{% else %}{% tr "Mark as solved" "সমাধান হয়েছে চিহ্ন দিন" %}{% endif %}</button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% else %}
+                        <li>
+                            {% if post.is_reported_by_me %}
+                            <span class="dropdown-item-text small text-muted"><i class="bi bi-flag-fill me-2"></i>{% tr "You reported this" "আপনি রিপোর্ট করেছেন" %}</span>
+                            {% else %}
+                            <button type="button" class="dropdown-item text-danger js-report-btn" data-report-url="{% url 'community_report_post' post.id %}"><i class="bi bi-flag me-2"></i>{% tr "Report post" "পোস্ট রিপোর্ট করুন" %}</button>
+                            {% endif %}
+                        </li>
+                        {% endif %}
+                        <li><a class="dropdown-item" href="{% url 'community_guidelines' %}"><i class="bi bi-shield-check me-2"></i>{% tr "Community rules" "কমিউনিটির নিয়ম" %}</a></li>
+                    </ul>
+                </div>
             </div>
         </div>
 
         <h4 class="h6 mb-2 community-post-title">{{ post.title }}</h4>
+
+        {% if post.post_type == 'travel_buddy' %}
+        <div class="community-buddy-box">
+            <div class="community-buddy-facts">
+                <span><i class="bi bi-geo-alt-fill"></i>{% if post.spot %}{{ post.spot.name }}{% elif post.district %}{{ post.district.name }}{% else %}{{ post.location_name|default:"—" }}{% endif %}</span>
+                {% if post.trip_date %}<span><i class="bi bi-calendar-event"></i>{{ post.trip_date|date:"d M Y" }}</span>{% endif %}
+                {% if post.buddy_slots %}<span><i class="bi bi-people"></i>{% num post.buddy_slots %} {% tr "people wanted" "জন সঙ্গী দরকার" %}</span>{% endif %}
+            </div>
+            {% if not post.can_manage %}
+            <a class="btn btn-sm btn-primary" href="{% url 'direct_message_start' post.user.id %}"><i class="bi bi-chat-dots me-1"></i>{% tr "I'm interested" "আমি আগ্রহী" %}</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
         {% if post.content %}
         <div class="community-post-content mb-3">{{ post.content|linebreaksbr }}</div>
         {% endif %}
 
         <div class="community-post-meta">
-            {% if post.location_name %}<span><i class="bi bi-geo-alt me-1"></i>{{ post.location_name }}</span>{% endif %}
-            {% if post.district %}<span><i class="bi bi-building me-1"></i>{{ post.district.name }}</span>{% endif %}
+            {% if post.district %}<a href="?district={{ post.district.id }}"><i class="bi bi-building me-1"></i>{{ post.district.name }}</a>{% endif %}
             {% if post.spot %}<span><i class="bi bi-pin-map me-1"></i>{{ post.spot.name }}</span>{% endif %}
         </div>
 
@@ -62,7 +102,7 @@
         <div class="d-grid gap-2 mb-3">
             {% for media in post.display_media_items %}
                 {% if media.media_type == 'image' %}
-                <img class="img-fluid rounded community-post-image" src="{{ media.preview_url }}" alt="{{ media.caption|default:post.title }}">
+                <img class="img-fluid rounded community-post-image" src="{{ media.preview_url }}" alt="{{ media.caption|default:post.title }}" loading="lazy">
                 {% elif media.media_type == 'video' %}
                 <video class="w-100 rounded" controls preload="metadata">
                     <source src="{{ media.preview_url }}">
@@ -94,12 +134,12 @@
                     <span class="community-reaction-chip community-reaction-chip-{{ reaction.color }}">{{ reaction.emoji }}</span>
                     {% endfor %}
                 </span>
-                <span class="community-summary-text"><span class="js-reaction-total">{{ post.like_count }}</span> reactions</span>
+                <span class="community-summary-text"><span class="js-reaction-total">{{ post.like_count }}</span> {% tr "reactions" "রিঅ্যাকশন" %}</span>
             </div>
             <div class="community-summary-stats">
-                <span><span class="js-comment-total">{{ post.comment_count }}</span> comments</span>
-                <span>{{ post.view_count }} views</span>
-                <span><span class="js-save-total">{{ post.save_count }}</span> saves</span>
+                <span><span class="js-comment-total">{{ post.comment_count }}</span> {% tr "comments" "কমেন্ট" %}</span>
+                <span>{% num post.view_count %} {% tr "views" "বার দেখা" %}</span>
+                <span><span class="js-save-total">{{ post.save_count }}</span> {% tr "saves" "সেভ" %}</span>
             </div>
         </div>
 
@@ -112,34 +152,34 @@
                     data-reaction="{{ post.current_reaction }}"
                 >
                     <span class="community-reaction-button-symbol js-reaction-symbol">{{ post.current_reaction_meta.emoji }}</span>
-                    <span class="js-reaction-label">{% if post.current_reaction %}{{ post.current_reaction_meta.label }}{% else %}Like{% endif %}</span>
+                    <span class="js-reaction-label">{% if post.current_reaction %}{% tx post.current_reaction_meta.label %}{% else %}{% tr "Like" "লাইক" %}{% endif %}</span>
                     <span class="js-like-count">{{ post.like_count }}</span>
                 </button>
-                <div class="community-reaction-picker" role="menu" aria-label="Post reactions">
+                <div class="community-reaction-picker" role="menu" aria-label="{% tr 'Post reactions' 'রিঅ্যাকশন' %}">
                     {% for reaction in community_reaction_choices %}
                     <button
                         type="button"
                         class="community-reaction-picker-btn js-reaction-option"
                         data-post-id="{{ post.id }}"
                         data-reaction="{{ reaction.key }}"
-                        title="{{ reaction.label }}"
-                        aria-label="{{ reaction.label }}"
+                        title="{% tx reaction.label %}"
+                        aria-label="{% tx reaction.label %}"
                     >
                         <span class="community-reaction-picker-emoji">{{ reaction.emoji }}</span>
-                        <span class="community-reaction-picker-label">{{ reaction.label }}</span>
+                        <span class="community-reaction-picker-label">{% tx reaction.label %}</span>
                     </button>
                     {% endfor %}
                 </div>
             </div>
             <a class="btn btn-sm btn-outline-secondary js-focus-comment-btn" href="#comments-{{ post.id }}">
-                <i class="bi bi-chat-left me-1"></i>Comment <span class="js-comment-action-count">{{ post.comment_count }}</span>
+                <i class="bi bi-chat-left me-1"></i>{% if post.is_question %}{% tr "Answer" "উত্তর দিন" %}{% else %}{% tr "Comment" "কমেন্ট" %}{% endif %} <span class="js-comment-action-count">{{ post.comment_count }}</span>
             </a>
             <button class="btn btn-sm btn-outline-secondary js-share-btn" data-share-url="{{ request.build_absolute_uri }}#post-{{ post.id }}">
-                <i class="bi bi-share me-1"></i>Share
+                <i class="bi bi-share me-1"></i>{% tr "Share" "শেয়ার" %}
             </button>
             <button class="btn btn-sm btn-outline-primary js-save-btn" data-post-id="{{ post.id }}" data-saved="{% if post.is_saved_by_me %}1{% else %}0{% endif %}">
                 <i class="bi {% if post.is_saved_by_me %}bi-bookmark-check-fill{% else %}bi-bookmark{% endif %} me-1"></i>
-                Save <span class="js-save-count">{{ post.save_count }}</span>
+                {% tr "Save" "সেভ" %} <span class="js-save-count">{{ post.save_count }}</span>
             </button>
         </div>
 
@@ -153,32 +193,25 @@
             data-post-author="{{ post.author_name }}"
         >
             <div class="community-comments-header">
-                <h5 class="h6 mb-0"><i class="bi bi-chat-dots me-1"></i>Comments</h5>
-                <span class="community-comments-sort">Most relevant</span>
+                <h5 class="h6 mb-0"><i class="bi bi-chat-dots me-1"></i>{% if post.is_question %}{% tr "Answers" "উত্তর" %}{% else %}{% tr "Comments" "কমেন্ট" %}{% endif %}</h5>
+                <span class="community-comments-sort">{% if post.is_question %}{% tr "Best answers first" "সেরা উত্তর আগে" %}{% else %}{% tr "Oldest first" "পুরনো আগে" %}{% endif %}</span>
             </div>
 
             <div class="community-comment-thread">
-                {% for comment in post.comments.all %}
-                <article class="community-comment-item">
+                {% for comment in post.sorted_comments %}
+                <article class="community-comment-item{% if comment.is_accepted %} is-accepted{% endif %}" id="comment-{{ comment.id }}">
                     <div class="community-comment-avatar-slot">
-                        {% if comment.can_view_profile %}
-                        <a href="{% url 'traveler_profile' comment.user.id %}" class="text-decoration-none">
+                        {% if comment.can_view_profile %}<a href="{% url 'traveler_profile' comment.user.id %}" class="text-decoration-none">{% endif %}
                             {% if comment.author_avatar %}
-                            <img class="community-avatar community-avatar-sm" src="{{ comment.author_avatar }}" alt="{{ comment.author_name }}">
+                            <img class="community-avatar community-avatar-sm" src="{{ comment.author_avatar }}" alt="{{ comment.author_name }}" loading="lazy">
                             {% else %}
-                            <span class="community-avatar-placeholder community-avatar-placeholder-sm">{{ comment.author_initial }}</span>
+                            <span class="community-avatar-placeholder community-avatar-placeholder-sm community-avatar-initial" data-initial="{{ comment.author_initial }}">{{ comment.author_initial }}</span>
                             {% endif %}
-                        </a>
-                        {% else %}
-                            {% if comment.author_avatar %}
-                            <img class="community-avatar community-avatar-sm" src="{{ comment.author_avatar }}" alt="{{ comment.author_name }}">
-                            {% else %}
-                            <span class="community-avatar-placeholder community-avatar-placeholder-sm">{{ comment.author_initial }}</span>
-                            {% endif %}
-                        {% endif %}
+                        {% if comment.can_view_profile %}</a>{% endif %}
                     </div>
                     <div class="community-comment-main">
                         <div class="community-comment-bubble">
+                            {% if comment.is_accepted %}<div class="community-accepted-label"><i class="bi bi-check-circle-fill me-1"></i>{% tr "Best answer" "সেরা উত্তর" %}</div>{% endif %}
                             <div class="community-comment-head">
                                 <strong class="community-comment-author">
                                     {% if comment.can_view_profile %}
@@ -186,24 +219,43 @@
                                     {% else %}
                                     {{ comment.author_name }}
                                     {% endif %}
+                                    {% if comment.author_badge %}<span class="community-verified-badge"><i class="bi bi-patch-check-fill"></i>{% tx comment.author_badge_label %}</span>{% endif %}
                                 </strong>
                                 <span class="community-comment-time">{{ comment.created_at|naturaltime }}</span>
                             </div>
-                            <div class="community-comment-text">{{ comment.content|default:'(Media reply)'|linebreaksbr }}</div>
+                            <div class="community-comment-text">{% if comment.content %}{{ comment.content|linebreaksbr }}{% else %}{% tr "(Media reply)" "(মিডিয়া উত্তর)" %}{% endif %}</div>
                             {% if comment.image_file or comment.audio_file or comment.video_file %}
                             <div class="community-comment-media">
-                                {% if comment.image_file %}<a href="{{ comment.image_file.url }}" target="_blank" rel="noopener"><i class="bi bi-image me-1"></i>Image</a>{% endif %}
-                                {% if comment.audio_file %}<a href="{{ comment.audio_file.url }}" target="_blank" rel="noopener"><i class="bi bi-mic me-1"></i>Audio</a>{% endif %}
-                                {% if comment.video_file %}<a href="{{ comment.video_file.url }}" target="_blank" rel="noopener"><i class="bi bi-camera-video me-1"></i>Video</a>{% endif %}
+                                {% if comment.image_file %}<a href="{{ comment.image_file.url }}" target="_blank" rel="noopener"><i class="bi bi-image me-1"></i>{% tr "Image" "ছবি" %}</a>{% endif %}
+                                {% if comment.audio_file %}<a href="{{ comment.audio_file.url }}" target="_blank" rel="noopener"><i class="bi bi-mic me-1"></i>{% tr "Audio" "অডিও" %}</a>{% endif %}
+                                {% if comment.video_file %}<a href="{{ comment.video_file.url }}" target="_blank" rel="noopener"><i class="bi bi-camera-video me-1"></i>{% tr "Video" "ভিডিও" %}</a>{% endif %}
                             </div>
                             {% endif %}
                         </div>
 
                         <div class="community-comment-footer">
-                            {% if comment.is_edited %}<span class="community-comment-state">Edited</span>{% endif %}
+                            <form method="post" action="{% url 'community_vote_comment' comment.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ current_path_with_query }}">
+                                <button type="submit" class="community-vote-btn js-vote-btn{% if comment.voted_by_me %} is-voted{% endif %}" data-comment-id="{{ comment.id }}" aria-pressed="{% if comment.voted_by_me %}true{% else %}false{% endif %}"{% if comment.user_id == user.id %} disabled title="{% tr 'You cannot upvote your own reply' 'নিজের উত্তরে ভোট দেওয়া যায় না' %}"{% endif %}>
+                                    <i class="bi bi-arrow-up-circle{% if comment.voted_by_me %}-fill{% endif %}"></i>
+                                    <span>{% tr "Helpful" "কাজের" %}</span>
+                                    <span class="js-vote-count">{{ comment.vote_count }}</span>
+                                </button>
+                            </form>
+                            {% if comment.can_accept %}
+                            <form method="post" action="{% url 'community_accept_answer' comment.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ current_path_with_query }}">
+                                <button type="submit" class="community-accept-btn{% if comment.is_accepted %} is-accepted{% endif %}">
+                                    <i class="bi bi-check2-circle"></i>{% if comment.is_accepted %}{% tr "Unmark best answer" "সেরা উত্তর বাদ দিন" %}{% else %}{% tr "Best answer" "সেরা উত্তর" %}{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% if comment.is_edited %}<span class="community-comment-state">{% tr "Edited" "সম্পাদিত" %}</span>{% endif %}
                             {% if comment.can_edit %}
                             <details class="community-comment-edit">
-                                <summary class="small">Edit</summary>
+                                <summary class="small">{% tr "Edit" "এডিট" %}</summary>
                                 <form method="post" action="{% url 'community_edit_comment' comment.id %}" enctype="multipart/form-data" class="community-comment-edit-form row g-2">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{{ current_path_with_query }}">
@@ -212,21 +264,23 @@
                                     <div class="col-md-4">{{ comment.edit_form.audio_file }}</div>
                                     <div class="col-md-4">{{ comment.edit_form.video_file }}</div>
                                     <div class="col-12">
-                                        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-pencil-square me-1"></i>Update Comment</button>
+                                        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-pencil-square me-1"></i>{% tr "Update" "আপডেট" %}</button>
                                     </div>
                                 </form>
                             </details>
+                            {% elif not comment.is_reported_by_me %}
+                            <button type="button" class="community-comment-report js-report-btn" data-report-url="{% url 'community_report_comment' post.id comment.id %}"><i class="bi bi-flag"></i>{% tr "Report" "রিপোর্ট" %}</button>
                             {% endif %}
                         </div>
 
                         {% if comment.history_entries.all %}
                         <details class="community-comment-history">
-                            <summary class="small">Edit History ({{ comment.history_entries.count }})</summary>
+                            <summary class="small">{% tr "Edit history" "এডিটের ইতিহাস" %} ({{ comment.history_entries.count }})</summary>
                             <div class="mt-2 d-grid gap-2">
                                 {% for history in comment.history_entries.all %}
                                 <div class="community-comment-history-item">
                                     <p class="small text-muted mb-1">{{ history.created_at|naturaltime }}</p>
-                                    <p class="small mb-1">{{ history.previous_content|default:'(Media reply)' }}</p>
+                                    <p class="small mb-1">{{ history.previous_content|default:'—' }}</p>
                                 </div>
                                 {% endfor %}
                             </div>
@@ -237,7 +291,7 @@
                 {% empty %}
                 <div class="community-comment-empty">
                     <i class="bi bi-chat-left-dots"></i>
-                    <span>No comments yet.</span>
+                    <span>{% if post.is_question %}{% tr "No answers yet. Be the first to help." "এখনো কোনো উত্তর নেই। প্রথম উত্তরটা আপনিই দিন।" %}{% else %}{% tr "No comments yet." "এখনো কোনো কমেন্ট নেই।" %}{% endif %}</span>
                 </div>
                 {% endfor %}
             </div>
@@ -247,8 +301,8 @@
                 <input type="hidden" name="next" value="{{ current_path_with_query }}">
                 <div class="community-comment-suggestions">
                     <div class="community-comment-suggestions-head">
-                        <span class="community-comment-suggestions-label"><i class="bi bi-stars me-1"></i>AI reply suggestions</span>
-                        <button type="button" class="btn btn-sm btn-link p-0 community-comment-suggestions-refresh js-refresh-comment-suggestions">Refresh</button>
+                        <span class="community-comment-suggestions-label"><i class="bi bi-stars me-1"></i>{% tr "Quick replies" "দ্রুত উত্তর" %}</span>
+                        <button type="button" class="btn btn-sm btn-link p-0 community-comment-suggestions-refresh js-refresh-comment-suggestions">{% tr "Refresh" "আরও দেখুন" %}</button>
                     </div>
                     <div class="community-comment-suggestions-list js-comment-suggestions"></div>
                 </div>
@@ -261,30 +315,30 @@
                         {% endif %}
                     </div>
                     <div class="community-comment-compose-main">
-                        <span class="community-comment-input-label">Comment as {{ user.profile.full_name|default:user.username }}:</span>
+                        <span class="community-comment-input-label">{% tr "Reply as" "উত্তর দিচ্ছেন" %} {{ user.profile.full_name|default:user.username }}</span>
                         <div class="community-comment-compose-box">
                             <div class="community-comment-textarea">
                                 {{ comment_form.content }}
                             </div>
                             <div class="community-comment-compose-footer">
                                 <div class="community-comment-tools">
-                                    <button type="button" class="community-tool-icon js-insert-comment-emoji" data-emoji="&#128522;" aria-label="Add emoji">
+                                    <button type="button" class="community-tool-icon js-insert-comment-emoji" data-emoji="&#128522;" aria-label="{% tr 'Add emoji' 'ইমোজি দিন' %}">
                                         <i class="bi bi-emoji-smile"></i>
                                     </button>
-                                    <label class="community-upload-chip">
+                                    <label class="community-upload-chip" title="{% tr 'Add photo' 'ছবি দিন' %}">
                                         <i class="bi bi-image"></i>
                                         {{ comment_form.image_file }}
                                     </label>
-                                    <label class="community-upload-chip">
+                                    <label class="community-upload-chip" title="{% tr 'Add audio' 'অডিও দিন' %}">
                                         <i class="bi bi-mic"></i>
                                         {{ comment_form.audio_file }}
                                     </label>
-                                    <label class="community-upload-chip">
+                                    <label class="community-upload-chip" title="{% tr 'Add video' 'ভিডিও দিন' %}">
                                         <i class="bi bi-camera-video"></i>
                                         {{ comment_form.video_file }}
                                     </label>
                                 </div>
-                                <button class="btn btn-sm btn-primary community-comment-submit" type="submit"><i class="bi bi-send me-1"></i>Comment</button>
+                                <button class="btn btn-sm btn-primary community-comment-submit" type="submit"><i class="bi bi-send me-1"></i>{% if post.is_question %}{% tr "Answer" "উত্তর দিন" %}{% else %}{% tr "Comment" "কমেন্ট" %}{% endif %}</button>
                             </div>
                         </div>
                     </div>

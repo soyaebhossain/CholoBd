@@ -1,0 +1,12 @@
+{% autoescape off %}{% if bangla %}হ্যালো {{ person.profile.full_name|default:person.username }},
+
+এই সপ্তাহে Cholo Bd কমিউনিটির সেরা পোস্টগুলো:
+{% else %}Hi {{ person.profile.full_name|default:person.username }},
+
+Here are this week's top posts in the Cholo Bd community:
+{% endif %}
+{% for post in posts %}- {{ post.title }}{% if post.district %} ({{ post.district.name }}){% endif %}
+  {{ community_url }}#post-{{ post.id }}
+{% endfor %}
+{% if bangla %}ইমেইল বন্ধ করতে: {{ settings_url }}{% else %}Stop these emails: {{ settings_url }}{% endif %}
+{% endautoescape %}

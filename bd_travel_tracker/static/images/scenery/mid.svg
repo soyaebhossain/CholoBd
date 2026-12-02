@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice">
+  <!-- rolling tea garden hills -->
+  <path fill="#5fa47c" d="M0 330 C120 270 240 260 360 290 C480 320 560 250 700 255 C840 260 900 320 1040 310 C1180 300 1260 240 1400 250 C1500 258 1560 285 1600 300 L1600 420 L0 420 Z"/>
+  <g fill="none" stroke="#4b8d66" stroke-width="5" stroke-linecap="round" opacity="0.8">
+    <path d="M40 345 C160 300 260 295 360 318"/>
+    <path d="M20 370 C150 330 270 325 400 345"/>
+    <path d="M560 300 C650 275 760 275 860 305"/>
+    <path d="M520 330 C640 300 780 300 900 335"/>
+    <path d="M1180 290 C1260 265 1360 262 1460 280"/>
+    <path d="M1140 320 C1240 290 1380 288 1520 312"/>
+  </g>
+  <!-- shade trees on the hills -->
+  <g fill="#3f7d58">
+    <circle cx="300" cy="282" r="22"/><rect x="296" y="290" width="8" height="26"/>
+    <circle cx="760" cy="252" r="26"/><rect x="755" y="262" width="9" height="30"/>
+    <circle cx="1330" cy="246" r="24"/><rect x="1325" y="256" width="9" height="28"/>
+  </g>
+</svg>

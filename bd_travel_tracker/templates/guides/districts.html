@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static cholo_i18n %}
+
+{% block title %}{% tr "64 District Travel Guide" "৬৪ জেলা ভ্রমণ গাইড" %} | Cholo Bd{% endblock %}
+{% block meta_description %}{% tr "Travel guide for all 64 districts of Bangladesh: how to get there, best season, famous food and tourist spots." "বাংলাদেশের ৬৪ জেলার ভ্রমণ গাইড: কীভাবে যাবেন, কখন যাবেন, বিখ্যাত খাবার ও দর্শনীয় স্থান।" %}{% endblock %}
+{% block main_class %}container py-4 guide-page{% endblock %}
+{% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<section class="guide-hero">
+    <span class="guide-eyebrow"><i class="bi bi-signpost-split"></i>{% tr "District guide" "জেলা গাইড" %}</span>
+    <h1>{% tr "Where do you want to go?" "কোথায় যেতে চান?" %}</h1>
+    <p>{% tr "All 64 districts of Bangladesh with how to get there, the best season, famous food and places to visit." "বাংলাদেশের ৬৪ জেলা: কীভাবে যাবেন, কখন যাবেন, কী খাবেন আর কোথায় ঘুরবেন।" %}</p>
+    <form method="get" class="guide-search" role="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ query }}" placeholder="{% tr 'Search a district or food, e.g. mango' 'জেলা বা খাবার খুঁজুন, যেমন আম' %}" aria-label="{% tr 'Search districts' 'জেলা খুঁজুন' %}">
+        {% if selected_division %}<input type="hidden" name="division" value="{{ selected_division }}">{% endif %}
+        <button class="btn btn-primary" type="submit">{% tr "Search" "খুঁজুন" %}</button>
+    </form>
+</section>
+
+<nav class="chip-row" aria-label="{% tr 'Filter by division' 'বিভাগ অনুযায়ী দেখুন' %}">
+    <a class="chip{% if not selected_division %} active{% endif %}" href="{% url 'districts' %}{% if query %}?q={{ query|urlencode }}{% endif %}">{% tr "All" "সব" %}<span class="chip-count">{% num total_districts %}</span></a>
+    {% for name_en, name_bn in division_choices %}
+    <a class="chip{% if selected_division == name_en %} active{% endif %}" href="?division={{ name_en }}{% if query %}&q={{ query|urlencode }}{% endif %}">{% pick name_en name_bn %}</a>
+    {% endfor %}
+</nav>
+
+{% for group in division_groups %}
+<section class="division-block">
+    <div class="section-head">
+        <h2>{% pick group.name_en group.name_bn %} {% tr "Division" "বিভাগ" %}</h2>
+        <span class="section-meta">{% num group.rows|length %} {% tr "districts" "জেলা" %}</span>
+    </div>
+    <div class="district-grid">
+        {% for row in group.rows %}
+        <a class="district-card" href="{% url 'district_detail' row.guide.slug %}">
+            <div class="district-card-top">
+                <div>
+                    <span class="district-name">{% pick row.guide.name_en row.guide.name_bn %}</span>
+                    <span class="district-alt">{% if active_language == 'bn' %}{{ row.guide.name_en }}{% else %}{{ row.guide.name_bn }}{% endif %}</span>
+                </div>
+                {% if row.visited %}<span class="visited-tag"><i class="bi bi-check2"></i>{% tr "Visited" "ঘুরেছি" %}</span>{% else %}<i class="bi bi-arrow-right card-arrow" aria-hidden="true"></i>{% endif %}
+            </div>
+            <ul class="meta-list">
+                {% if row.guide.slug != 'dhaka' %}<li class="meta-pill"><i class="bi bi-signpost"></i>~{% num row.guide.distance_from_dhaka_km %} {% tr "km" "কিমি" %}</li>{% endif %}
+                <li class="meta-pill"><i class="bi bi-geo-alt"></i>{% num row.spot_count %} {% tr "spots" "স্পট" %}</li>
+                {% if row.guide.has_air %}<li class="meta-pill"><i class="bi bi-airplane"></i>{% tr "Flight" "ফ্লাইট" %}</li>{% endif %}
+                {% if row.guide.has_launch %}<li class="meta-pill"><i class="bi bi-water"></i>{% tr "Launch" "লঞ্চ" %}</li>{% endif %}
+            </ul>
+            {% if row.guide.food_en %}<div class="district-food"><i class="bi bi-cup-hot me-1"></i>{% pick row.guide.food_en row.guide.food_bn %}</div>{% endif %}
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% empty %}
+<div class="empty-state">
+    <i class="bi bi-search"></i>
+    <p class="mb-3">{% tr "No district matched your search." "আপনার খোঁজার সাথে কোনো জেলা মেলেনি।" %}</p>
+    <a class="btn btn-outline-primary" href="{% url 'districts' %}">{% tr "Show all districts" "সব জেলা দেখুন" %}</a>
+</div>
+{% endfor %}
+{% endblock %}

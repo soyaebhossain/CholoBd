@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load static humanize cholo_i18n %}
+
+{% block title %}{% tr "Trip planner" "ট্রিপ প্ল্যানার" %} | Cholo Bd{% endblock %}
+{% block meta_description %}{% tr "Plan a Bangladesh trip day by day with travel times and a per-person budget estimate." "দিন ধরে ধরে বাংলাদেশ ভ্রমণের পরিকল্পনা, যাত্রার সময় ও জনপ্রতি বাজেটসহ।" %}{% endblock %}
+
+{% block main_class %}container py-4 guide-page{% endblock %}
+{% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+{% include "guides/_planner_tabs.html" %}
+<section class="guide-hero">
+    <span class="guide-eyebrow"><i class="bi bi-calendar2-week"></i>{% tr "Trip planner" "ট্রিপ প্ল্যানার" %}</span>
+    <h1>{% tr "Plan your trip in a minute" "এক মিনিটে ট্রিপ প্ল্যান" %}</h1>
+    <p>{% tr "Choose where you start, where you want to go and for how long. You get a day-by-day plan and a budget per person." "কোথা থেকে শুরু, কোথায় যাবেন আর কত দিন, বেছে নিন। দিনভিত্তিক প্ল্যান আর জনপ্রতি বাজেট পেয়ে যাবেন।" %}</p>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <form method="get" class="g-panel planner-form" id="plannerForm">
+            <div class="mb-3">
+                <label class="form-label" for="plannerFrom">{% tr "Starting from" "যাত্রা শুরু" %}</label>
+                <select class="form-select" id="plannerFrom" name="from">
+                    {% for guide in all_guides %}
+                    <option value="{{ guide.slug }}"{% if guide.slug == start.slug %} selected{% endif %}>{% pick guide.name_en guide.name_bn %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <fieldset class="mb-3">
+                <div class="d-flex justify-content-between align-items-baseline">
+                    <legend class="form-label mb-2">{% tr "Districts to visit" "যে জেলাগুলো ঘুরবেন" %}</legend>
+                    <span class="selected-count" id="selectedCount" data-template-en="{n} of {max} selected" data-template-bn="{n}/{max} বাছাই">{% num selected_slugs|length %}/{% num max_destinations %}</span>
+                </div>
+                <input type="search" class="form-control form-control-sm mb-2" id="districtFilter" placeholder="{% tr 'Filter districts' 'জেলা খুঁজুন' %}" aria-label="{% tr 'Filter districts' 'জেলা খুঁজুন' %}">
+                <div class="district-picker" id="districtPicker">
+                    {% for guide in all_guides %}
+                    <div class="form-check" data-name="{{ guide.name_en|lower }} {{ guide.name_bn }}">
+                        <input class="form-check-input" type="checkbox" name="to" value="{{ guide.slug }}" id="to-{{ guide.slug }}"{% if guide.slug in selected_slugs %} checked{% endif %}>
+                        <label class="form-check-label w-100" for="to-{{ guide.slug }}">{% pick guide.name_en guide.name_bn %}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label" for="plannerDays">{% tr "Days" "দিন" %}</label>
+                    <input class="form-control" type="number" min="1" max="{{ max_days }}" id="plannerDays" name="days" value="{{ days }}">
+                </div>
+                <div class="col-6">
+                    <label class="form-label" for="plannerTravelers">{% tr "Travelers" "ভ্রমণকারী" %}</label>
+                    <input class="form-control" type="number" min="1" max="{{ max_travelers }}" id="plannerTravelers" name="travelers" value="{{ travelers }}">
+                </div>
+            </div>
+            <div class="mb-4">
+                <span class="form-label d-block">{% tr "Travel style" "ভ্রমণের ধরন" %}</span>
+                <div class="style-toggle" role="radiogroup">
+                    {% for key, style in styles.items %}
+                    <input type="radio" class="visually-hidden" name="style" id="style-{{ key }}" value="{{ key }}"{% if key == style_key %} checked{% endif %}>
+                    <label for="style-{{ key }}">{% pick style.label_en style.label_bn %}</label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-magic me-1"></i>{% tr "Make my plan" "প্ল্যান তৈরি করুন" %}</button>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        {% if plan %}
+            {% for warning in plan.warnings %}
+            <div class="guide-note"><i class="bi bi-exclamation-circle"></i><span>{% pick warning.0 warning.1 %}</span></div>
+            {% endfor %}
+
+            <div class="summary-strip">
+                <div class="summary-tile is-primary"><span>{% tr "Per person" "জনপ্রতি" %}</span><strong>Tk {{ plan.budget.per_person|intcomma }}</strong></div>
+                <div class="summary-tile"><span>{% tr "Trip length" "ট্রিপের সময়" %}</span><strong>{% num days %} {% tr "days" "দিন" %}</strong></div>
+                <div class="summary-tile"><span>{% tr "Road distance" "সড়ক দূরত্ব" %}</span><strong>~{% num plan.budget.total_road_km %} {% tr "km" "কিমি" %}</strong></div>
+            </div>
+
+            <section class="g-panel mb-4">
+                <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-wallet2"></i></span>{% tr "Budget breakdown" "বাজেটের হিসাব" %}<span class="ms-auto text-muted small fw-semibold">{% tr "per person" "জনপ্রতি" %}</span></h2>
+                <ul class="budget-rows">
+                    <li><span class="label"><i class="bi bi-bus-front"></i>{% tr "Intercity transport" "আন্তঃজেলা যাতায়াত" %}</span><span class="amount">Tk {{ plan.budget.transport|intcomma }}</span></li>
+                    <li><span class="label"><i class="bi bi-building"></i>{% tr "Hotel" "হোটেল" %} <small class="text-muted">({% num plan.budget.nights %} {% tr "nights" "রাত" %}, {% num plan.budget.rooms %} {% tr "room(s)" "রুম" %})</small></span><span class="amount">Tk {{ plan.budget.hotel|intcomma }}</span></li>
+                    <li><span class="label"><i class="bi bi-cup-hot"></i>{% tr "Food" "খাবার" %}</span><span class="amount">Tk {{ plan.budget.food|intcomma }}</span></li>
+                    <li><span class="label"><i class="bi bi-ticket-perforated"></i>{% tr "Local transport and tickets" "স্থানীয় যাতায়াত ও টিকিট" %}</span><span class="amount">Tk {{ plan.budget.local|intcomma }}</span></li>
+                    <li class="total"><span>{% tr "Group total" "দলের মোট" %} · {% num travelers %} {% tr "people" "জন" %}</span><span class="amount">Tk {{ plan.budget.group_total|intcomma }}</span></li>
+                </ul>
+                {% if community %}
+                <p class="small text-muted mt-3 mb-0"><i class="bi bi-people me-1"></i>{% tr "Real trips on Cholo Bd:" "Cholo Bd তে আসল ট্রিপ:" %}
+                    {% for row in community %}{% pick row.guide.name_en row.guide.name_bn %} Tk {{ row.avg_cost|intcomma }} {% tr "avg" "গড়" %} ({% num row.trips %}){% if not forloop.last %} · {% endif %}{% endfor %}
+                </p>
+                {% endif %}
+            </section>
+
+            {% if plan.first_leg_routes %}{% include "guides/_route_options.html" with routes=plan.first_leg_routes route_from=start route_to=plan.ordered.0 %}{% endif %}
+
+            {% if user.is_authenticated %}
+            <div class="g-notice mb-4">
+                <i class="bi bi-bell"></i>
+                <div class="flex-grow-1">{% tr "Going soon? Set a reminder and add it to your phone calendar so you don't miss the day." "শিগগিরই যাচ্ছেন? রিমাইন্ডার সেট করে ফোনের ক্যালেন্ডারে যোগ করুন, দিনটা মিস হবে না।" %}</div>
+                <a class="btn btn-primary btn-sm" href="{% url 'my_trips' %}?remind={{ plan.ordered.0.slug }}#next-trip-alert"><i class="bi bi-bell me-1"></i>{% tr "Set reminder" "রিমাইন্ডার দিন" %}</a>
+            </div>
+            {% endif %}
+
+            <div class="section-head"><h2>{% tr "Day by day" "দিনভিত্তিক প্ল্যান" %}</h2></div>
+            <ol class="plan-timeline">
+                {% for day in plan.days %}
+                <li class="plan-step">
+                    <span class="plan-step-dot">{% num day.number %}</span>
+                    <article class="plan-step-card">
+                        <h3><a href="{% url 'district_detail' day.guide.slug %}">{% pick day.guide.name_en day.guide.name_bn %}</a><small>{% tr "Day" "দিন" %} {% num day.number %}</small></h3>
+                        {% if day.travel %}
+                        <div class="travel-leg"><i class="bi bi-bus-front"></i>{% pick day.travel.from.name_en day.travel.from.name_bn %} → {% pick day.travel.to.name_en day.travel.to.name_bn %} · ~{% num day.travel.road_km %} {% tr "km" "কিমি" %} · {% num day.travel.hours %} {% tr "hrs" "ঘণ্টা" %}</div>
+                        {% endif %}
+                        {% if day.spots %}
+                        <ul class="day-spots">{% for spot in day.spots %}<li><i class="bi bi-geo-alt me-1 text-success"></i>{{ spot.name }}</li>{% endfor %}</ul>
+                        {% else %}
+                        <p class="small text-muted mb-0">{% tr "Free time to explore the town, local food and markets." "শহর, স্থানীয় খাবার আর বাজার ঘুরে দেখার সময়।" %}</p>
+                        {% endif %}
+                        {% if day.return_leg %}
+                        <div class="travel-leg mt-3 mb-0"><i class="bi bi-house"></i>{% tr "Return to" "ফেরা" %} {% pick day.return_leg.to.name_en day.return_leg.to.name_bn %} · ~{% num day.return_leg.road_km %} {% tr "km" "কিমি" %} · {% num day.return_leg.hours %} {% tr "hrs" "ঘণ্টা" %}</div>
+                        {% endif %}
+                    </article>
+                </li>
+                {% endfor %}
+            </ol>
+            <p class="disclaimer"><i class="bi bi-info-circle"></i><span>{% tr "Costs and travel times are rough estimates from road distance. Check current fares and schedules before you go." "খরচ ও সময় সড়ক দূরত্ব থেকে আনুমানিক হিসাব। যাওয়ার আগে বর্তমান ভাড়া ও সময়সূচি যাচাই করুন।" %}</span></p>
+        {% else %}
+            <div class="g-panel text-center py-5">
+                <span class="g-icon mx-auto mb-3" style="width:3.5rem;height:3.5rem;font-size:1.6rem"><i class="bi bi-map"></i></span>
+                <h2 class="h5 fw-bold">{% tr "Pick at least one district to start" "শুরু করতে অন্তত একটি জেলা বেছে নিন" %}</h2>
+                <p class="text-muted mb-0">{% tr "Or try one of these popular trips:" "অথবা জনপ্রিয় এই ট্রিপগুলো দেখুন:" %}</p>
+                <div class="idea-grid">
+                    <a class="idea-card" href="?to=coxs-bazar&days=3"><strong>{% tr "Cox's Bazar" "কক্সবাজার" %}</strong><span>{% tr "3 days · beach" "৩ দিন · সমুদ্র" %}</span></a>
+                    <a class="idea-card" href="?to=sylhet&to=moulvibazar&days=3"><strong>{% tr "Sylhet + Sreemangal" "সিলেট + শ্রীমঙ্গল" %}</strong><span>{% tr "3 days · tea and waterfalls" "৩ দিন · চা বাগান ও ঝর্ণা" %}</span></a>
+                    <a class="idea-card" href="?to=bandarban&to=rangamati&days=4"><strong>{% tr "Hill tracts" "পার্বত্য চট্টগ্রাম" %}</strong><span>{% tr "4 days · hills and lakes" "৪ দিন · পাহাড় ও লেক" %}</span></a>
+                    <a class="idea-card" href="?to=khulna&to=bagerhat&days=3"><strong>{% tr "Sundarbans side" "সুন্দরবন এলাকা" %}</strong><span>{% tr "3 days · mangrove forest" "৩ দিন · ম্যানগ্রোভ বন" %}</span></a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const filter = document.getElementById("districtFilter");
+        const picker = document.getElementById("districtPicker");
+        const maxPick = {{ max_destinations }};
+        if (filter && picker) {
+            filter.addEventListener("input", function () {
+                const term = filter.value.trim().toLowerCase();
+                picker.querySelectorAll(".form-check").forEach(function (row) {
+                    row.hidden = term && !row.dataset.name.includes(term);
+                });
+            });
+            picker.addEventListener("change", function () {
+                const boxes = picker.querySelectorAll("input[type=checkbox]");
+                const checked = picker.querySelectorAll("input[type=checkbox]:checked").length;
+                boxes.forEach(function (box) {
+                    box.disabled = !box.checked && checked >= maxPick;
+                });
+                const counter = document.getElementById("selectedCount");
+                if (counter) {
+                    const bn = document.documentElement.lang === "bn";
+                    const toBn = function (v) { return String(v).replace(/[0-9]/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); };
+                    counter.textContent = bn ? toBn(checked) + "/" + toBn(maxPick) : checked + "/" + maxPick;
+                }
+            });
+            picker.dispatchEvent(new Event("change"));
+        }
+    })();
+</script>
+{% endblock %}

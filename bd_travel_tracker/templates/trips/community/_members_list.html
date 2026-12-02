@@ -1,12 +1,13 @@
+{% load cholo_i18n %}
 <div class="card mb-3">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-9">
-                <label class="form-label" for="communityMemberSearch"><i class="bi bi-search me-1"></i>Search members</label>
-                <input id="communityMemberSearch" type="text" name="member_q" class="form-control" value="{{ member_search }}" placeholder="Name or username">
+                <label class="form-label" for="communityMemberSearch"><i class="bi bi-search me-1"></i>{% tr "Search members" "সদস্য খুঁজুন" %}</label>
+                <input id="communityMemberSearch" type="text" name="member_q" class="form-control" value="{{ member_search }}" placeholder="{% tr 'Name or username' 'নাম বা ইউজারনেম' %}">
             </div>
             <div class="col-md-3 d-grid">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>{% tr "Search" "খুঁজুন" %}</button>
             </div>
         </form>
     </div>
@@ -21,9 +22,9 @@
                 <div class="d-flex align-items-center gap-3">
                     <div class="community-avatar-wrap">
                         {% if member.avatar %}
-                        <img class="community-avatar" src="{{ member.avatar }}" alt="{{ member.display_name }}">
+                        <img class="community-avatar" src="{{ member.avatar }}" alt="{{ member.display_name }}" loading="lazy">
                         {% else %}
-                        <span class="community-avatar-placeholder"><i class="bi bi-person"></i></span>
+                        <span class="community-avatar-placeholder community-avatar-initial" data-initial="{{ member.display_name|first|upper }}">{{ member.display_name|first|upper }}</span>
                         {% endif %}
                         {% if member.is_online %}<span class="community-online-dot"></span>{% endif %}
                     </div>
@@ -36,17 +37,17 @@
                             {% endif %}
                         </h3>
                         <div class="small text-muted">@{{ member.user.username }}</div>
-                        <div class="small text-muted">Joined {{ member.joined_at|date:"M d, Y" }}</div>
+                        <div class="small text-muted">{% tr "Joined" "যোগ দিয়েছেন" %} {{ member.joined_at|date:"d M Y" }}</div>
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-3 text-center">
                     <div>
                         <div class="fw-semibold">{{ member.post_count }}</div>
-                        <div class="small text-muted">Posts</div>
+                        <div class="small text-muted">{% tr "Posts" "পোস্ট" %}</div>
                     </div>
                     <div>
                         <div class="fw-semibold">{{ member.trip_count }}</div>
-                        <div class="small text-muted">Trips</div>
+                        <div class="small text-muted">{% tr "Trips" "ট্রিপ" %}</div>
                     </div>
                 </div>
             </div>
@@ -58,7 +59,7 @@
 <div class="card">
     <div class="card-body text-center text-muted py-5">
         <i class="bi bi-people fs-2 d-block mb-2"></i>
-        No community members matched your search.
+        {% tr "No members matched your search." "কোনো সদস্য মেলেনি।" %}
     </div>
 </div>
 {% endif %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static cholo_i18n %}
+
+{% block title %}{% tr "Community rules" "কমিউনিটির নিয়ম" %} | Cholo Bd{% endblock %}
+{% block meta_description %}{% tr "How the Cholo Bd travel community stays helpful and safe: what to post, what is not allowed and how reports work." "Cholo Bd ট্রাভেল কমিউনিটি কীভাবে কাজের আর নিরাপদ থাকে: কী পোস্ট করবেন, কী নিষেধ আর রিপোর্ট কীভাবে কাজ করে।" %}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/community.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="community-rules">
+    <header class="community-rules-head">
+        <span class="community-header-kicker"><i class="bi bi-shield-check me-2"></i>{% tr "Community" "কমিউনিটি" %}</span>
+        <h1>{% tr "Community rules" "কমিউনিটির নিয়ম" %}</h1>
+        <p>{% tr "Cholo Bd is a place where travelers help each other. These rules keep it useful, friendly and safe for everyone." "Cholo Bd এমন একটা জায়গা যেখানে ভ্রমণকারীরা একে অপরকে সাহায্য করেন। এই নিয়মগুলো সবার জন্য জায়গাটাকে কাজের, বন্ধুসুলভ আর নিরাপদ রাখে।" %}</p>
+    </header>
+
+    <div class="community-rules-grid">
+        <section class="community-rule-card">
+            <i class="bi bi-hand-thumbs-up"></i>
+            <h2>{% tr "Be helpful" "কাজের তথ্য দিন" %}</h2>
+            <p>{% tr "Share real costs, routes, dates and photos you took yourself. Say when information may be old." "নিজের অভিজ্ঞতার আসল খরচ, রুট, তারিখ আর নিজের তোলা ছবি দিন। তথ্য পুরনো হতে পারলে সেটা বলে দিন।" %}</p>
+        </section>
+        <section class="community-rule-card">
+            <i class="bi bi-chat-heart"></i>
+            <h2>{% tr "Be respectful" "সম্মান রাখুন" %}</h2>
+            <p>{% tr "No insults, hate, or jokes about religion, region, gender or appearance. Disagree politely." "গালি, ঘৃণা বা ধর্ম, অঞ্চল, লিঙ্গ, চেহারা নিয়ে ঠাট্টা চলবে না। দ্বিমত হলে ভদ্রভাবে বলুন।" %}</p>
+        </section>
+        <section class="community-rule-card">
+            <i class="bi bi-megaphone"></i>
+            <h2>{% tr "No spam or ads" "স্প্যাম বা বিজ্ঞাপন নয়" %}</h2>
+            <p>{% tr "Agencies and hotels may answer questions, but repeated promotion, paid links and fake reviews are removed." "এজেন্সি বা হোটেল প্রশ্নের উত্তর দিতে পারে, কিন্তু বারবার প্রচার, পেইড লিংক আর ভুয়া রিভিউ সরিয়ে দেওয়া হয়।" %}</p>
+        </section>
+        <section class="community-rule-card">
+            <i class="bi bi-shield-lock"></i>
+            <h2>{% tr "Protect privacy" "গোপনীয়তা রক্ষা করুন" %}</h2>
+            <p>{% tr "Do not post phone numbers, addresses or photos of other people without their consent. Use messages for personal details." "অনুমতি ছাড়া অন্যের ফোন নম্বর, ঠিকানা বা ছবি দেবেন না। ব্যক্তিগত তথ্য মেসেজে পাঠান।" %}</p>
+        </section>
+        <section class="community-rule-card">
+            <i class="bi bi-people"></i>
+            <h2>{% tr "Travel buddies: stay safe" "ভ্রমণসঙ্গী: নিরাপদ থাকুন" %}</h2>
+            <p>{% tr "Meet in public places first, share your plan with family, and never send money in advance to someone you met here." "প্রথমে প্রকাশ্য জায়গায় দেখা করুন, পরিবারকে প্ল্যান জানান, আর এখানে পরিচয় হওয়া কাউকে আগে টাকা পাঠাবেন না।" %}</p>
+        </section>
+        <section class="community-rule-card">
+            <i class="bi bi-exclamation-triangle"></i>
+            <h2>{% tr "Safety information" "নিরাপত্তা তথ্য" %}</h2>
+            <p>{% tr "Do not post advice that puts people at risk, like swimming in red-flag areas or entering closed forest zones." "এমন পরামর্শ দেবেন না যা ঝুঁকিতে ফেলে, যেমন লাল পতাকা এলাকায় সাঁতার বা বন্ধ বনাঞ্চলে ঢোকা।" %}</p>
+        </section>
+    </div>
+
+    <section class="community-rules-process">
+        <h2><i class="bi bi-flag me-2"></i>{% tr "How reports work" "রিপোর্ট কীভাবে কাজ করে" %}</h2>
+        <ol>
+            <li>{% tr "Use the ⋯ menu on a post, or “Report” under a reply, and pick a reason." "পোস্টের ⋯ মেনু বা উত্তরের নিচের “রিপোর্ট” চাপুন, তারপর কারণ বাছুন।" %}</li>
+            <li>{% tr "Reports are private. The author is not told who reported." "রিপোর্ট গোপন থাকে। কে রিপোর্ট করেছে লেখক জানবেন না।" %}</li>
+            <li>{% tr "A post reported by three different members is hidden until a moderator checks it." "তিনজন আলাদা সদস্য রিপোর্ট করলে মডারেটর দেখা পর্যন্ত পোস্টটি লুকানো থাকে।" %}</li>
+            <li>{% tr "Moderators remove content that breaks these rules. Repeated breaks can lose community access." "নিয়ম ভাঙা কনটেন্ট মডারেটর সরিয়ে দেন। বারবার ভাঙলে কমিউনিটিতে ঢোকার সুযোগ হারাতে পারেন।" %}</li>
+        </ol>
+        <h2 class="mt-4"><i class="bi bi-patch-check-fill me-2"></i>{% tr "Verified badges" "ভেরিফায়েড ব্যাজ" %}</h2>
+        <p>{% tr "Local guides, licensed agencies and long-time helpful members can get a badge after our team checks their details. A badge means we checked who they are, not that we guarantee their service." "স্থানীয় গাইড, লাইসেন্সধারী এজেন্সি আর অনেক দিন ধরে সাহায্য করা সদস্যরা আমাদের যাচাইয়ের পর ব্যাজ পান। ব্যাজ মানে আমরা পরিচয় যাচাই করেছি, তাদের সেবার গ্যারান্টি নয়।" %}</p>
+        <a class="btn btn-primary" href="{% url 'community' %}"><i class="bi bi-arrow-left me-1"></i>{% tr "Back to community" "কমিউনিটিতে ফিরুন" %}</a>
+    </section>
+</div>
+{% endblock %}

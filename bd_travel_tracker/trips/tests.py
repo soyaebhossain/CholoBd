@@ -24,6 +24,7 @@ from .models import (
     CommunityPostReaction,
     CommunityPostSave,
     CommunityPostView,
+    CommunityReport,
     CommunityTag,
     District,
     Division,
@@ -246,8 +247,9 @@ class TravelTrackerTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'<option value="{self.division.id}" selected>')
-        self.assertContains(response, f'<option value="{self.spot.id}" selected>')
+        self.assertContains(response, f'name="division" id="id_division" value="{self.division.id}"')
+        self.assertContains(response, f'name="spot" id="id_spot" value="{self.spot.id}"')
+        self.assertContains(response, f"<strong data-chosen-name>{self.spot.name}</strong>")
 
     def test_saved_spot_quick_save_redirects_to_next_url(self):
         self.client.force_login(self.user)
@@ -367,7 +369,7 @@ class TravelTrackerTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Gazipur")
-        self.assertContains(response, "Bangladesh districts loaded")
+        self.assertContains(response, reverse("districts"))
 
     def test_authenticated_home_shows_profile_avatar_in_account_trigger(self):
         self.user.profile.avatar_url = "https://example.com/avatar.jpg"
@@ -1431,8 +1433,8 @@ class TravelTrackerTests(TestCase):
         response = self.client.get(reverse("community"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Update Comment")
-        self.assertContains(response, "Edit History (1)")
+        self.assertContains(response, "bi-pencil-square me-1\"></i>Update")
+        self.assertContains(response, "Edit history (1)")
 
     def test_community_page_shows_comment_suggestions_and_action_hooks(self):
         post = CommunityPost.objects.create(
@@ -1449,7 +1451,7 @@ class TravelTrackerTests(TestCase):
         response = self.client.get(reverse("community"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "AI reply suggestions")
+        self.assertContains(response, "Quick replies")
         self.assertContains(response, "js-comment-suggestions")
         self.assertContains(response, "js-refresh-comment-suggestions")
         self.assertContains(response, "js-focus-comment-btn")
@@ -2037,3 +2039,665 @@ class ProfessionalPlatformTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertContains(response, "That page could not be found", status_code=404)
         self.assertContains(response, "Cholo Bd", status_code=404)
+
+
+class TravelGuideTests(TestCase):
+    def setUp(self):
+        from .models import District, Division, TourSpot, Upazila
+
+        division = Division.objects.create(name="সিলেট")
+        self.district = District.objects.create(division=division, name="সিলেট")
+        upazila = Upazila.objects.create(district=self.district, name="গোয়াইনঘাট")
+        self.spot = TourSpot.objects.create(upazila=upazila, name="রাতারগুল")
+        self.user = User.objects.create_user(username="guide_user", password="pass-12345-guide", email="g@example.com")
+        profile = self.user.profile
+        profile.full_name = "Guide User"
+        profile.phone = "01700000000"
+        profile.save()
+
+    def _log_trip(self):
+        from .models import Trip
+
+        Trip.objects.create(
+            user=self.user,
+            division=self.district.division,
+            district=self.district,
+            upazila=self.spot.upazila,
+            spot=self.spot,
+            from_date=timezone.now().date(),
+            transport_cost=Decimal("1000"),
+        )
+
+    def test_all_64_districts_have_guides(self):
+        from .guide_data import DISTRICT_GUIDES, find_guide
+
+        self.assertEqual(len(DISTRICT_GUIDES), 64)
+        self.assertEqual(len({guide["slug"] for guide in DISTRICT_GUIDES}), 64)
+        self.assertEqual(find_guide("সিলেট")["slug"], "sylhet")
+        self.assertEqual(find_guide("Chittagong")["slug"], "chattogram")
+        self.assertEqual(find_guide("নেত্রকোনা")["slug"], "netrokona")
+        self.assertIsNone(find_guide("Atlantis"))
+
+    def test_district_pages_are_public(self):
+        response = self.client.get(reverse("districts"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("district_detail", args=["sylhet"]))
+
+        response = self.client.get(reverse("district_detail", args=["sylhet"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "রাতারগুল")
+
+        self.assertEqual(self.client.get(reverse("district_detail", args=["atlantis"])).status_code, 404)
+
+    def test_district_search_and_division_filter(self):
+        response = self.client.get(reverse("districts"), {"division": "Sylhet"})
+        self.assertEqual(response.context["total_shown"], 4)
+        response = self.client.get(reverse("districts"), {"q": "rasmalai"})
+        self.assertEqual(response.context["total_shown"], 1)
+
+    def test_my_bangladesh_counts_visited_districts(self):
+        self._log_trip()
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.get(reverse("my_bangladesh"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["visited_count"], 1)
+        self.assertEqual(response.context["divisions_touched"], 1)
+        visited = [point["slug"] for point in response.context["map_points"] if point["visited"]]
+        self.assertEqual(visited, ["sylhet"])
+
+    def test_my_bangladesh_for_anonymous_visitor(self):
+        response = self.client.get(reverse("my_bangladesh"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["visited_count"], 0)
+
+    def test_duplicate_district_rows_are_merged(self):
+        from .models import District, Division, TourSpot, Upazila
+
+        division = Division.objects.create(name="Sylhet")
+        twin = District.objects.create(division=division, name="Sylhet")
+        upazila = Upazila.objects.create(district=twin, name="Companiganj")
+        TourSpot.objects.create(upazila=upazila, name="Bholaganj")
+        TourSpot.objects.create(upazila=upazila, name="রাতারগুল")
+        response = self.client.get(reverse("district_detail", args=["sylhet"]))
+        names = [spot.name for spot in response.context["spots"]]
+        self.assertIn("Bholaganj", names)
+        self.assertEqual(names.count("রাতারগুল"), 1)
+        self.assertEqual(response.context["upazila_count"], 2)
+
+    def test_map_marks_save_and_feed_the_map(self):
+        import json
+
+        from .models import DistrictMark
+
+        self._log_trip()
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.post(
+            reverse("my_map_marks"),
+            data=json.dumps({"marks": {"coxs-bazar": "stayed", "bandarban": "wish"}}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["state"], {"sylhet": "visited", "coxs-bazar": "stayed", "bandarban": "wish"})
+        self.assertEqual(data["visited_count"], 2)
+        self.assertEqual(data["fromTrips"], ["sylhet"])
+
+        response = self.client.get(reverse("my_bangladesh"))
+        self.assertEqual(response.context["visited_count"], 2)
+        self.assertEqual(response.context["wish_count"], 1)
+        self.assertEqual(response.context["travel_score"], 3 + 4 + 0)
+
+        self.client.post(
+            reverse("my_map_marks"), data=json.dumps({"marks": {"coxs-bazar": ""}}), content_type="application/json"
+        )
+        self.assertFalse(DistrictMark.objects.filter(district_slug="coxs-bazar").exists())
+
+    def test_map_marks_reject_bad_input_and_anonymous(self):
+        import json
+
+        payload = json.dumps({"marks": {"sylhet": "visited"}})
+        response = self.client.post(reverse("my_map_marks"), data=payload, content_type="application/json")
+        self.assertEqual(response.status_code, 401)
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        for bad in ({"marks": {"atlantis": "visited"}}, {"marks": {"sylhet": "king"}}, {"marks": []}):
+            response = self.client.post(reverse("my_map_marks"), data=json.dumps(bad), content_type="application/json")
+            self.assertEqual(response.status_code, 400)
+        response = self.client.post(reverse("my_map_marks"), data="nope", content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_shared_map_is_private_until_enabled(self):
+        from .models import TravelMap
+
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.post(reverse("my_map_share"), {"is_public": "1", "title": "Amar Bangladesh"})
+        data = response.json()
+        self.assertTrue(data["is_public"])
+        travel_map = TravelMap.objects.get(user=self.user)
+        self.assertIn(travel_map.share_code, data["share_url"])
+
+        self.client.logout()
+        response = self.client.get(reverse("shared_map", args=[travel_map.share_code]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Amar Bangladesh")
+        self.assertNotContains(response, "Guide User")
+        self.assertContains(response, 'name="robots" content="noindex"')
+
+        travel_map.is_public = False
+        travel_map.save()
+        self.assertEqual(self.client.get(reverse("shared_map", args=[travel_map.share_code])).status_code, 404)
+
+    def test_home_shows_map_preview_and_official_totals(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "data-map-preview")
+        self.assertContains(response, 'id="hero-map-config"')
+        self.assertEqual(response.context["division_count"], 8)
+        self.assertEqual(response.context["upazila_count"], 495)
+        self.assertTrue(response.context["hero_map_config"]["demo"])
+
+    def test_spot_map_merges_duplicates_and_marks_my_spots(self):
+        from .guide_views import spot_group
+        from .models import District, Division, TourSpot, Upazila
+
+        twin = District.objects.create(division=Division.objects.create(name="Sylhet"), name="Sylhet")
+        upazila = Upazila.objects.create(district=twin, name="Gowainghat")
+        TourSpot.objects.create(upazila=upazila, name="রাতারগুল", latitude=25.0, longitude=91.9)
+        TourSpot.objects.create(upazila=upazila, name="Lost Spot", latitude=51.5, longitude=0.1, category="hotel")
+        self._log_trip()
+        self.client.login(username="guide_user", password="pass-12345-guide")
+
+        page = self.client.get(reverse("travel_map"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'id="spot-map-config"')
+
+        spots = self.client.get(reverse("spot_map_data")).json()["spots"]
+        ratargul = [spot for spot in spots if spot[1] == "রাতারগুল"]
+        self.assertEqual(len(ratargul), 1)
+        self.assertEqual(ratargul[0][2], "sylhet")
+        self.assertEqual(ratargul[0][3:5], [25.0, 91.9])
+        self.assertEqual(ratargul[0][5], 1)
+        self.assertEqual(ratargul[0][6], 1)
+        lost = [spot for spot in spots if spot[1] == "Lost Spot"][0]
+        self.assertIsNone(lost[3])
+        self.assertEqual(lost[7], "stay")
+        self.assertEqual(spot_group("", "কক্সবাজার সমুদ্র সৈকত"), "water")
+        self.assertEqual(spot_group("castle"), "history")
+
+    def test_route_options_compare_modes(self):
+        from .route_options import route_options
+
+        options = {option["key"]: option for option in route_options("dhaka", "barishal")}
+        self.assertEqual(set(options), {"bus", "launch", "air"})
+        tags = {tag[0]: key for key, option in options.items() for tag in option["tags"]}
+        self.assertEqual(tags["fastest"], "air")
+        self.assertIn(tags["cheapest"], {"bus", "launch"})
+        self.assertIn("train", {option["key"] for option in route_options("dhaka", "sylhet")})
+        self.assertEqual(route_options("dhaka", "dhaka"), [])
+
+        response = self.client.get(reverse("district_detail", args=["sylhet"]), {"from": "chattogram"})
+        self.assertEqual(response.context["route_from"]["slug"], "chattogram")
+        self.assertContains(response, 'id="how-to-go"')
+
+    def test_trip_reminder_banner_and_calendar(self):
+        from datetime import timedelta
+
+        from .models import TripReminder
+
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        soon = timezone.localtime() + timedelta(hours=20)
+        reminder = TripReminder.objects.create(
+            user=self.user, title="Trip to Sylhet", spot=self.spot, reminder_date=soon.date(), reminder_time=soon.time()
+        )
+        response = self.client.get(reverse("districts"))
+        self.assertContains(response, "data-trip-alert")
+        self.assertEqual(response.context["upcoming_trip_alert"]["guide"]["slug"], "sylhet")
+
+        ics = self.client.get(reverse("reminder_calendar", args=[reminder.id]))
+        self.assertEqual(ics["Content-Type"], "text/calendar; charset=utf-8")
+        body = ics.content.decode()
+        self.assertIn("BEGIN:VEVENT", body)
+        self.assertIn("TRIGGER:-P1D", body)
+        self.assertIn("SUMMARY:Trip to Sylhet", body)
+
+        other = User.objects.create_user(username="someone_else", password="pass-12345-other")
+        other.profile.full_name, other.profile.phone = "Other", "01800000000"
+        other.profile.save()
+        other.email = "other@example.com"
+        other.save()
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(reverse("reminder_calendar", args=[reminder.id])).status_code, 404)
+
+        reminder.reminder_date = (timezone.localtime() + timedelta(days=5)).date()
+        reminder.save()
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get(reverse("districts")), "data-trip-alert")
+
+    def test_destination_detail_lists_nearby_facilities(self):
+        from .models import TourSpot
+
+        self.spot.latitude, self.spot.longitude = 25.08, 91.95
+        self.spot.save()
+        TourSpot.objects.create(upazila=self.spot.upazila, name="Swamp Inn", category="hotel", latitude=25.09, longitude=91.96)
+        TourSpot.objects.create(upazila=self.spot.upazila, name="Far Hotel", category="hotel", latitude=24.0, longitude=91.0)
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.get(reverse("destination_detail", args=[self.spot.id]))
+        self.assertEqual(response.status_code, 200)
+        facilities = response.context["facilities"]
+        self.assertEqual([row["name"] for row in facilities["stays"]], ["Swamp Inn"])
+        self.assertEqual(response.context["spot_guide"]["slug"], "sylhet")
+        self.assertTrue(response.context["routes"])
+
+    def test_trip_planner_builds_plan_and_budget(self):
+        response = self.client.get(
+            reverse("trip_planner"),
+            {"to": ["sylhet", "moulvibazar"], "days": 3, "travelers": 2, "style": "budget"},
+        )
+        self.assertEqual(response.status_code, 200)
+        plan = response.context["plan"]
+        self.assertEqual(len(plan["days"]), 3)
+        self.assertEqual(plan["budget"]["nights"], 2)
+        self.assertGreater(plan["budget"]["per_person"], 0)
+        self.assertEqual(plan["budget"]["group_total"], plan["budget"]["per_person"] * 2)
+        self.assertIsNotNone(plan["days"][-1]["return_leg"])
+
+    def test_trip_planner_trims_when_days_are_short(self):
+        response = self.client.get(
+            reverse("trip_planner"),
+            {"to": ["sylhet", "coxs-bazar", "bandarban"], "days": 1, "travelers": "abc", "style": "lavish"},
+        )
+        plan = response.context["plan"]
+        self.assertEqual(len(plan["ordered"]), 1)
+        self.assertTrue(plan["warnings"])
+        self.assertEqual(response.context["travelers"], 2)
+        self.assertEqual(response.context["style_key"], "standard")
+
+    def test_trip_planner_without_destinations(self):
+        response = self.client.get(reverse("trip_planner"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["plan"])
+
+    def test_language_switch_for_visitor_and_user(self):
+        response = self.client.post(reverse("set_language", args=["bn"]), {"next": reverse("districts")})
+        self.assertRedirects(response, reverse("districts"))
+        response = self.client.get(reverse("district_detail", args=["sylhet"]))
+        self.assertContains(response, "কখন যাবেন")
+        self.assertContains(response, '<html lang="bn">')
+
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        self.client.post(reverse("set_language", args=["en"]))
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.preferred_language, "en")
+
+    def test_language_switch_rejects_bad_input(self):
+        self.assertEqual(self.client.post(reverse("set_language", args=["fr"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("set_language", args=["bn"])).status_code, 405)
+        response = self.client.post(reverse("set_language", args=["bn"]), {"next": "https://evil.example/"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+    def test_home_shows_new_tools(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("trip_planner"))
+        self.assertContains(response, reverse("my_bangladesh"))
+        self.assertEqual(len(response.context["home_divisions"]), 8)
+
+    def test_sitemap_lists_district_guides(self):
+        response = self.client.get("/sitemap.xml")
+        self.assertContains(response, reverse("district_detail", args=["coxs-bazar"]))
+
+
+@override_settings(GOOGLE_OAUTH_CLIENT_ID="test-client", GOOGLE_OAUTH_CLIENT_SECRET="test-secret")
+class GoogleLoginTests(TestCase):
+    def _start(self, next_url=""):
+        response = self.client.get(reverse("google_login"), {"next": next_url} if next_url else {})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("https://accounts.google.com/"))
+        return self.client.session["google_oauth_state"]
+
+    def _callback(self, state, userinfo):
+        from unittest import mock
+
+        token = mock.Mock(status_code=200)
+        token.json.return_value = {"access_token": "token"}
+        token.raise_for_status.return_value = None
+        info = mock.Mock(status_code=200)
+        info.json.return_value = userinfo
+        info.raise_for_status.return_value = None
+        with mock.patch("trips.google_auth.requests.post", return_value=token), mock.patch(
+            "trips.google_auth.requests.get", return_value=info
+        ):
+            return self.client.get(reverse("google_callback"), {"state": state, "code": "abc"})
+
+    def test_new_google_user_is_created_and_sent_to_profile(self):
+        from .models import GoogleAccount
+
+        state = self._start()
+        response = self._callback(
+            state,
+            {"sub": "g-1", "email": "Rahim@Example.com", "email_verified": True, "name": "Rahim Uddin", "given_name": "Rahim"},
+        )
+        self.assertRedirects(response, reverse("profile"), fetch_redirect_response=False)
+        link = GoogleAccount.objects.get(google_sub="g-1")
+        self.assertEqual(link.user.username, "rahim")
+        self.assertFalse(link.user.has_usable_password())
+        self.assertEqual(link.user.profile.full_name, "Rahim Uddin")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), link.user.id)
+
+    def test_existing_email_is_linked_and_next_is_kept(self):
+        user = User.objects.create_user(username="karim", password="pass-12345-karim", email="karim@example.com")
+        profile = user.profile
+        profile.full_name = "Karim"
+        profile.phone = "01800000000"
+        profile.save()
+        state = self._start(next_url=reverse("community_join"))
+        response = self._callback(state, {"sub": "g-2", "email": "karim@example.com", "email_verified": True})
+        self.assertRedirects(response, reverse("community_join"), fetch_redirect_response=False)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.id)
+
+        # A second login uses the stored link even if the Google email changed.
+        self.client.logout()
+        state = self._start()
+        self._callback(state, {"sub": "g-2", "email": "karim.new@example.com", "email_verified": True})
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.id)
+
+    def test_bad_state_or_unverified_email_is_rejected(self):
+        self._start()
+        response = self._callback("wrong-state", {"sub": "g-3", "email": "x@example.com", "email_verified": True})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        state = self._start()
+        response = self._callback(state, {"sub": "g-3", "email": "x@example.com", "email_verified": False})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_inactive_company_account_cannot_sign_in(self):
+        user = User.objects.create_user(username="agency", password="pass-12345-agency", email="agency@example.com", is_active=False)
+        state = self._start()
+        response = self._callback(state, {"sub": "g-4", "email": user.email, "email_verified": True})
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_open_redirect_in_next_is_ignored(self):
+        state = self._start(next_url="https://evil.example/")
+        self.assertEqual(self.client.session["google_oauth_next"], "")
+
+    def test_button_shows_only_when_configured(self):
+        self.assertContains(self.client.get(reverse("login")), reverse("google_login"))
+        with self.settings(GOOGLE_OAUTH_CLIENT_ID="", GOOGLE_OAUTH_CLIENT_SECRET=""):
+            self.assertNotContains(self.client.get(reverse("login")), reverse("google_login"))
+            response = self.client.get(reverse("google_login"))
+            self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+
+
+class EasyLoginTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="rafi", email="Rafi@Example.com", password="secret123")
+
+    def test_login_page_offers_email_remember_me_and_signup(self):
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, 'name="remember_me"')
+        self.assertContains(response, "data-toggle-password")
+        self.assertContains(response, reverse("register"))
+
+    def test_visitor_navbar_shows_login_button(self):
+        response = self.client.get(reverse("districts"))
+        self.assertContains(response, "account-dropdown")
+        self.assertContains(response, f'{reverse("login")}?next=')
+
+    def test_login_with_email_case_insensitive(self):
+        response = self.client.post(reverse("login"), {"username": "rafi@example.com", "password": "secret123"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.id)
+
+    def test_wrong_password_shows_bilingual_error(self):
+        response = self.client.post(reverse("login"), {"username": "rafi", "password": "nope"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "password is wrong")
+
+    def test_duplicate_email_falls_back_to_username(self):
+        User.objects.create_user(username="other", email="rafi@example.com", password="x-pass-123")
+        response = self.client.post(reverse("login"), {"username": "rafi@example.com", "password": "secret123"})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_remember_me_controls_session_length(self):
+        self.client.post(reverse("login"), {"username": "rafi", "password": "secret123", "remember_me": "on"})
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+        self.client.logout()
+        self.client.post(reverse("login"), {"username": "rafi", "password": "secret123"})
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.test", CRON_SECRET="s3cret")
+class CommunityUpgradeTests(TestCase):
+    def _member(self, username, **profile):
+        person = User.objects.create_user(username=username, password="secret123", email=f"{username}@example.com")
+        person.profile.full_name = username.title()
+        person.profile.phone = "01700000001"
+        for key, value in profile.items():
+            setattr(person.profile, key, value)
+        person.profile.save()
+        return person
+
+    def setUp(self):
+        self.author = self._member("author")
+        self.reader = self._member("reader")
+        division = Division.objects.create(name="Dhaka")
+        self.district = District.objects.create(name="Gazipur", division=division)
+        self.post = CommunityPost.objects.create(
+            user=self.author, post_type="help", title="Best way to Sajek?", content="Bus or jeep?", district=self.district
+        )
+
+    def test_report_post_and_auto_hide_after_three_reporters(self):
+        url = reverse("community_report_post", args=[self.post.id])
+        self.client.force_login(self.reader)
+        self.client.post(url, {"reason": "spam", "details": "ad"})
+        self.client.post(url, {"reason": "spam"})
+        self.assertEqual(CommunityReport.objects.filter(post=self.post).count(), 1)
+        for name in ("r2", "r3"):
+            self.client.force_login(self._member(name))
+            self.client.post(url, {"reason": "scam"})
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.is_hidden)
+
+        self.client.force_login(self.reader)
+        self.assertNotContains(self.client.get(reverse("community")), "Best way to Sajek?")
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(reverse("community")), "Best way to Sajek?")
+
+    def test_cannot_report_own_post(self):
+        self.client.force_login(self.author)
+        self.client.post(reverse("community_report_post", args=[self.post.id]), {"reason": "spam"})
+        self.assertFalse(CommunityReport.objects.exists())
+
+    def test_moderation_queue_is_staff_only_and_hides(self):
+        CommunityReport.objects.create(reporter=self.reader, post=self.post, reason="abuse")
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(reverse("community_moderation")).status_code, 302)
+        staff = self._member("mod", )
+        staff.is_staff = True
+        staff.save()
+        self.client.force_login(staff)
+        page = self.client.get(reverse("community_moderation"))
+        self.assertContains(page, "Best way to Sajek?")
+        report = CommunityReport.objects.get()
+        self.client.post(reverse("community_moderation"), {"report_id": report.id, "action": "hide"})
+        report.refresh_from_db()
+        self.post.refresh_from_db()
+        self.assertEqual(report.status, "actioned")
+        self.assertTrue(self.post.is_hidden)
+
+    def test_guidelines_page_is_public_and_bilingual(self):
+        self.assertContains(self.client.get(reverse("community_guidelines")), "How reports work")
+        session = self.client.session
+        session["cholo_language"] = "bn"
+        session.save()
+        self.assertContains(self.client.get(reverse("community_guidelines")), "রিপোর্ট কীভাবে কাজ করে")
+
+    def test_community_page_in_bangla(self):
+        self.reader.profile.preferred_language = "bn"
+        self.reader.profile.save()
+        self.client.force_login(self.reader)
+        page = self.client.get(reverse("community"))
+        self.assertContains(page, "সাহায্য ও প্রশ্ন")
+        self.assertContains(page, "কমিউনিটির নিয়ম")
+
+    def test_accept_answer_marks_solved_and_notifies(self):
+        answer = CommunityComment.objects.create(post=self.post, user=self.reader, content="Take the night bus")
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.post(reverse("community_accept_answer", args=[answer.id])).status_code, 403)
+        self.client.force_login(self.author)
+        self.client.post(reverse("community_accept_answer", args=[answer.id]))
+        answer.refresh_from_db()
+        self.post.refresh_from_db()
+        self.assertTrue(answer.is_accepted)
+        self.assertTrue(self.post.is_resolved)
+        self.assertTrue(CommunityNotification.objects.filter(user=self.reader, kind="accepted").exists())
+        page = self.client.get(reverse("community"))
+        self.assertContains(page, "community-accepted-label")
+
+    def test_toggle_resolved_author_only(self):
+        url = reverse("community_toggle_resolved", args=[self.post.id])
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.force_login(self.author)
+        self.client.post(url)
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.is_resolved)
+
+    def test_vote_toggles_and_blocks_own_reply(self):
+        answer = CommunityComment.objects.create(post=self.post, user=self.reader, content="Jeep from Khagrachari")
+        url = reverse("community_vote_comment", args=[answer.id])
+        self.client.force_login(self.author)
+        first = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(first, {"voted": True, "count": 1})
+        second = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(second, {"voted": False, "count": 0})
+        self.client.force_login(self.reader)
+        own = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(own["count"], 0)
+
+    def test_thread_participants_get_reply_notification(self):
+        CommunityComment.objects.create(post=self.post, user=self.reader, content="Following")
+        third = self._member("third")
+        self.client.force_login(third)
+        self.client.post(reverse("community_add_comment", args=[self.post.id]), {"content": "Jeep is best"})
+        self.assertTrue(CommunityNotification.objects.filter(user=self.reader, kind="thread_reply").exists())
+
+    def test_buddy_post_needs_future_date_and_lists_upcoming(self):
+        self.client.force_login(self.reader)
+        create = reverse("community_create_post")
+        past = (timezone.localdate() - timezone.timedelta(days=1)).isoformat()
+        self.client.post(create, {"post_type": "travel_buddy", "title": "Past trip", "content": "x", "trip_date": past})
+        self.assertFalse(CommunityPost.objects.filter(title="Past trip").exists())
+        future = (timezone.localdate() + timezone.timedelta(days=10)).isoformat()
+        self.client.post(
+            create,
+            {"post_type": "travel_buddy", "title": "Sajek next week", "content": "2 seats", "trip_date": future, "buddy_slots": 2},
+        )
+        page = self.client.get(reverse("community_travel_buddies"))
+        self.assertContains(page, "Sajek next week")
+        self.assertContains(page, "community-buddy-box")
+        self.assertNotContains(page, "Best way to Sajek?")
+
+    def test_composer_prefill_from_link(self):
+        self.client.force_login(self.reader)
+        page = self.client.get(reverse("community_travel_buddies") + f"?compose=buddy&district={self.district.id}&trip_date=2030-01-05")
+        self.assertContains(page, 'value="travel_buddy" selected')
+        self.assertContains(page, 'value="2030-01-05"')
+        self.assertContains(page, "autoOpenComposer: true")
+
+    def test_district_page_lists_community_posts(self):
+        response = self.client.get(reverse("district_detail", args=["gazipur"]))
+        self.assertContains(response, "Best way to Sajek?")
+
+    def test_weekly_digest_and_cron_auth(self):
+        from django.core import mail
+
+        CommunityMembership.objects.create(user=self.reader)
+        self.assertEqual(self.client.get(reverse("community_digest_cron")).status_code, 403)
+        response = self.client.get(reverse("community_digest_cron"), HTTP_AUTHORIZATION="Bearer s3cret")
+        self.assertEqual(response.json()["sent"], 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Best way to Sajek?", mail.outbox[0].body)
+        again = self.client.get(reverse("community_digest_cron"), HTTP_AUTHORIZATION="Bearer s3cret")
+        self.assertEqual(again.json()["sent"], 0)
+
+    def test_verified_badge_shows_on_posts(self):
+        self.author.profile.verified_badge = "guide"
+        self.author.profile.save()
+        self.client.force_login(self.reader)
+        self.assertContains(self.client.get(reverse("community")), "community-verified-badge")
+
+
+class SpotCostFinderTests(TestCase):
+    def setUp(self):
+        division = Division.objects.create(name="সিলেট")
+        self.district = District.objects.create(division=division, name="সিলেট")
+        twin = District.objects.create(division=division, name="Sylhet")
+        upazila = Upazila.objects.create(district=self.district, name="গোয়াইনঘাট")
+        twin_upazila = Upazila.objects.create(district=twin, name="Gowainghat")
+        self.spot = TourSpot.objects.create(upazila=upazila, name="রাতারগুল")
+        self.twin_spot = TourSpot.objects.create(upazila=twin_upazila, name="রাতারগুল")
+        TourSpot.objects.create(upazila=upazila, name="জাফলং")
+        self.public_user = User.objects.create_user(username="open_traveler", password="pass-12345-x")
+        self.public_user.profile.full_name = "Open Traveler"
+        self.public_user.profile.save()
+        UserPrivacySettings.objects.filter(user=self.public_user).update(trip_visibility="public")
+        self.private_user = User.objects.create_user(username="quiet_traveler", password="pass-12345-y")
+        for user, spot, cost, days_ago in (
+            (self.public_user, self.spot, "3000", 2),
+            (self.private_user, self.twin_spot, "5000", 9),
+        ):
+            Trip.objects.create(
+                user=user,
+                division=spot.upazila.district.division,
+                district=spot.upazila.district,
+                upazila=spot.upazila,
+                spot=spot,
+                from_date=timezone.now().date() - timezone.timedelta(days=days_ago),
+                hotel_name="Hill View",
+                transport_cost=Decimal(cost),
+            )
+
+    def test_planner_page_has_spot_finder(self):
+        response = self.client.get(reverse("spot_cost_finder"))
+        self.assertContains(response, 'id="spot-finder"')
+        self.assertContains(response, "js/spot-finder.js")
+        planner = self.client.get(reverse("trip_planner"))
+        for name in ("trip_planner", "travel_map", "spot_cost_finder"):
+            self.assertContains(planner, f'href="{reverse(name)}"')
+        self.assertEqual(reverse("travel_map"), "/trip-planner/places/")
+        old_link = self.client.get("/travel-map/?q=1")
+        self.assertEqual(old_link.status_code, 301)
+        self.assertEqual(old_link["Location"], "/trip-planner/places/?q=1")
+
+    def test_search_merges_duplicate_districts(self):
+        response = self.client.get(reverse("planner_spot_search"), {"q": "রাতার"})
+        results = response.json()["results"]
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["visits"], 2)
+        self.assertEqual(results[0]["district_en"], "Sylhet")
+
+        by_district = self.client.get(reverse("planner_spot_search"), {"district": "sylhet"}).json()["results"]
+        self.assertEqual({row["name"] for row in by_district}, {"রাতারগুল", "জাফলং"})
+        self.assertEqual(self.client.get(reverse("planner_spot_search"), {"q": "a"}).json()["results"], [])
+
+    def test_detail_shows_estimate_and_recent_visits(self):
+        response = self.client.get(
+            reverse("planner_spot_detail", args=[self.spot.id]), {"days": 3, "travelers": 2, "style": "budget"}
+        )
+        data = response.json()
+        self.assertEqual(data["stats"]["visits"], 2)
+        self.assertEqual(data["stats"]["visitors"], 2)
+        self.assertEqual(data["stats"]["avg_cost"], 4000)
+        self.assertGreater(data["estimate"]["per_person"], 0)
+        self.assertIn("to=sylhet", data["plan_url"])
+        self.assertEqual(data["recent"][0]["visitor"], "Open Traveler")
+        self.assertEqual(data["recent"][0]["cost"], 3000)
+        # Travelers who keep trips private stay anonymous.
+        self.assertEqual(data["recent"][1]["visitor"], "")
+        self.assertNotIn("quiet_traveler", response.content.decode())
+
+    def test_detail_404_for_unknown_spot(self):
+        self.assertEqual(self.client.get(reverse("planner_spot_detail", args=[999999])).status_code, 404)

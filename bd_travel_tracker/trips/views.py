@@ -7,9 +7,10 @@ from django.contrib.auth import get_user_model, login, logout, update_session_au
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import IntegrityError, OperationalError, ProgrammingError
-from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum, Value
+from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum
 from django.http import JsonResponse
 from django.urls import reverse
+from django.templatetags.static import static
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateformat import format as date_format
@@ -17,6 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from django.conf import settings
+from .guide_data import GUIDES_BY_SLUG
 from .forms import (
     AlbumForm,
     AlbumItemForm,
@@ -26,6 +28,7 @@ from .forms import (
     ProfileAvatarUploadForm,
     ProfileCoverUploadForm,
     RegisterForm,
+    TravelLoginForm,
     SavedSpotForm,
     StoryForm,
     TravelHistoryForm,
@@ -59,6 +62,7 @@ from .models import (
     CommunityMembership,
     CommunityNotification,
     CommunityPost,
+    CommunityReport,
     CommunityPostReaction,
     CommunityPostSave,
     CommunityPostView,
@@ -484,9 +488,19 @@ def _build_next_trip_route_context(reminder):
     }
 
 
+REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30
+
+
 class TravelLoginView(LoginView):
     template_name = "registration/login.html"
     redirect_authenticated_user = True
+    form_class = TravelLoginForm
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # Remember me keeps the session for 30 days; otherwise it ends when the browser closes.
+        self.request.session.set_expiry(REMEMBER_ME_SECONDS if form.cleaned_data.get("remember_me") else 0)
+        return response
 
     def get_success_url(self):
         if _needs_profile_completion(self.request.user):
@@ -515,6 +529,71 @@ class TravelLoginView(LoginView):
                     "Company account is pending verification. We will activate login access after review.",
                 )
         return super().form_invalid(form)
+
+
+def _home_divisions():
+    from .guide_data import DISTRICT_GUIDES, DIVISIONS
+
+    rows = []
+    for name_en in sorted(DIVISIONS):
+        guides = [guide for guide in DISTRICT_GUIDES if guide["division_en"] == name_en]
+        rows.append(
+            {
+                "name_en": name_en,
+                "name_bn": DIVISIONS[name_en],
+                "count": len(guides),
+                "highlights": guides[:3],
+            }
+        )
+    return rows
+
+
+HERO_DEMO_MAP = {
+    "dhaka": "lived",
+    "gazipur": "stayed",
+    "narayanganj": "visited",
+    "sylhet": "stayed",
+    "moulvibazar": "visited",
+    "sunamganj": "wish",
+    "coxs-bazar": "stayed",
+    "bandarban": "wish",
+    "rangamati": "visited",
+    "chattogram": "stayed",
+    "cumilla": "passed",
+    "feni": "passed",
+    "khulna": "visited",
+    "bagerhat": "wish",
+    "rajshahi": "visited",
+    "bogura": "passed",
+    "rangpur": "wish",
+    "mymensingh": "visited",
+    "barishal": "passed",
+    "patuakhali": "wish",
+}
+
+
+def _hero_map_statuses():
+    from .guide_views import _map_statuses_for_template
+
+    return _map_statuses_for_template()
+
+
+def _hero_map_config(user):
+    from .guide_views import MAP_STATUSES, _user_map_state
+
+    state = {}
+    if user.is_authenticated:
+        try:
+            state, _ = _user_map_state(user)
+        except (OperationalError, ProgrammingError):
+            state = {}
+    return {
+        "loggedIn": user.is_authenticated,
+        "demo": not state,
+        "state": state or HERO_DEMO_MAP,
+        "statuses": {key: {"color": meta["color"], "score": meta["score"]} for key, meta in MAP_STATUSES.items()},
+        "shapes": static("data/bd-districts.json"),
+    }
 
 
 def home(request):
@@ -547,11 +626,10 @@ def home(request):
             .order_by("-total", "spot__name")[:4]
         )
         traveler_count = get_user_model().objects.count()
-        spot_count = TourSpot.objects.count()
-        division_count = Division.objects.count()
-        district_count = District.objects.count()
-        upazila_count = Upazila.objects.count()
-        all_districts = District.objects.select_related("division").order_by("name")
+        # Location data can hold the same place twice (Bangla and English
+        # imports), so count unique spot names and round down for the "+".
+        unique_spots = TourSpot.objects.values("name").distinct().count()
+        spot_count = (unique_spots // 50) * 50 if unique_spots >= 100 else unique_spots
     except (OperationalError, ProgrammingError):
         trip_summary = {
             "total_trips": 0,
@@ -569,10 +647,6 @@ def home(request):
         top_spots_footer = []
         traveler_count = 0
         spot_count = 0
-        division_count = 0
-        district_count = 0
-        upazila_count = 0
-        all_districts = []
 
     context = {
         "total_trips": trip_summary["total_trips"] or 0,
@@ -584,11 +658,14 @@ def home(request):
         "featured_spots": featured_spots,
         "top_districts_footer": top_districts_footer,
         "top_spots_footer": top_spots_footer,
-        "division_count": division_count,
-        "district_count": district_count,
-        "upazila_count": upazila_count,
-        "all_districts": all_districts,
+        # Official administrative totals for Bangladesh.
+        "division_count": 8,
+        "district_count": 64,
+        "upazila_count": 495,
+        "hero_map_config": _hero_map_config(request.user),
+        "map_statuses": _hero_map_statuses(),
         "current_year": timezone.now().year,
+        "home_divisions": _home_divisions(),
         "expense_breakdown": {
             "Transport": float(trip_summary["transport_total"] or 0),
             "Food": float(trip_summary["food_total"] or 0),
@@ -1016,6 +1093,22 @@ def destination_detail(request, spot_id):
         ).values_list("spot_id", flat=True)
     )
 
+    from .guide_data import find_guide
+    from .guide_views import _origin_choices
+    from .route_options import RAIL_DISTRICTS, nearby_facilities, route_options
+
+    spot_guide = find_guide(spot.district.name)
+    candidates = []
+    if spot.latitude is not None and spot.longitude is not None:
+        lat, lng = float(spot.latitude), float(spot.longitude)
+        candidates = TourSpot.objects.filter(
+            latitude__range=(lat - 0.15, lat + 0.15), longitude__range=(lng - 0.16, lng + 0.16)
+        ).exclude(id=spot.id).values_list("name", "category", "latitude", "longitude")[:600]
+    route_from = GUIDES_BY_SLUG.get(request.GET.get("from", "")) or GUIDES_BY_SLUG["dhaka"]
+    routes = []
+    if spot_guide and spot_guide["slug"] != route_from["slug"]:
+        routes = route_options(route_from["slug"], spot_guide["slug"])
+
     context = {
         "destination": destination,
         "photo_posts": photo_posts,
@@ -1023,6 +1116,13 @@ def destination_detail(request, spot_id):
         "recent_trips": recent_trips,
         "community_posts": community_posts,
         "nearby_rows": [_build_destination_card_data(item, nearby_saved_ids) for item in nearby_spots],
+        "spot_guide": spot_guide,
+        "spot_has_train": bool(spot_guide and spot_guide["slug"] in RAIL_DISTRICTS),
+        "facilities": nearby_facilities(spot, candidates),
+        "routes": routes,
+        "route_from": route_from,
+        "route_origin_choices": _origin_choices(exclude=spot_guide["slug"] if spot_guide else ""),
+        "route_form_action": request.path,
         "detail_map_json": {
             "name": destination["name"],
             "latitude": destination["latitude"],
@@ -1037,6 +1137,57 @@ def _extract_mentions(text):
     if not text:
         return []
     return list(set(re.findall(r"@([a-zA-Z0-9_.-]{3,150})", text)))
+
+
+def _say(request, english, bangla):
+    from .community_extras import say
+
+    return say(request, english, bangla)
+
+
+def _composer_initial(request):
+    """Prefill the post composer from links like ?compose=buddy&district=12&trip_date=2026-12-20."""
+    compose = (request.GET.get("compose") or "").strip()
+    if not compose:
+        return {}
+    initial = {}
+    post_type = {"buddy": "travel_buddy", "help": "help", "plan": "trip_planning"}.get(compose, "")
+    if post_type:
+        initial["post_type"] = post_type
+    district = (request.GET.get("district") or "").strip()
+    if district.isdigit():
+        initial["district"] = int(district)
+    spot = (request.GET.get("spot") or "").strip()
+    if spot.isdigit():
+        initial["spot"] = int(spot)
+    trip_date = (request.GET.get("trip_date") or "").strip()
+    if trip_date:
+        initial["trip_date"] = trip_date[:10]
+    title = (request.GET.get("title") or "").strip()
+    if title:
+        initial["title"] = title[:180]
+    return initial
+
+
+def _notify_thread_participants(actor, post, limit=20):
+    """Tell people who already commented on a post that a new reply arrived."""
+    participant_ids = (
+        CommunityComment.objects.filter(post=post)
+        .exclude(user_id__in=[actor.id, post.user_id])
+        .values_list("user_id", flat=True)
+        .distinct()[:limit]
+    )
+    User = get_user_model()
+    for target in User.objects.filter(id__in=list(participant_ids)).select_related("profile"):
+        if not _should_create_notification(target, "comment_alerts"):
+            continue
+        CommunityNotification.objects.create(
+            user=target,
+            actor=actor,
+            post=post,
+            kind="thread_reply",
+            message=f"{actor.username} also replied on \"{post.title[:80]}\".",
+        )
 
 
 def _notify_mentions(actor, post, text):
@@ -1374,6 +1525,14 @@ COMMUNITY_SECTION_META = {
         "mode": "posts",
         "default_sort": "latest",
     },
+    "buddies": {
+        "label": "Travel Buddies",
+        "description": "Find people going to the same place on the same dates.",
+        "icon": "bi-people-fill",
+        "url_name": "community_travel_buddies",
+        "mode": "posts",
+        "default_sort": "latest",
+    },
     "popular": {
         "label": "Popular Posts",
         "description": "Posts ranked by likes, comments, and community views.",
@@ -1423,6 +1582,7 @@ COMMUNITY_POST_TYPE_FILTER_MAP = {
     "hotels_stay": ["hotels_stay", "hotel_recommendation"],
     "transport_advice": ["transport_advice"],
     "travel_guide": ["travel_guide", "travel_warning"],
+    "travel_buddy": ["travel_buddy"],
 }
 
 COMMUNITY_TOPIC_KEYWORDS = {
@@ -1513,6 +1673,7 @@ def _build_community_base_posts_queryset():
             "comments__user",
             "comments__user__profile",
             "comments__history_entries__edited_by",
+            "comments__votes",
         )
         .annotate(
             comment_count=Count("comments", distinct=True),
@@ -1557,6 +1718,10 @@ def _apply_community_section_scope(queryset, active_section, user):
             Q(post_type__in=_community_post_type_values("travel_guide"))
             | _community_keyword_q(COMMUNITY_TOPIC_KEYWORDS["guides"])
         ).distinct()
+    if active_section == "buddies":
+        return queryset.filter(post_type="travel_buddy").filter(
+            Q(trip_date__isnull=True) | Q(trip_date__gte=timezone.localdate())
+        )
     if active_section == "my_posts":
         return queryset.filter(user=user)
     if active_section == "saved":
@@ -1694,6 +1859,11 @@ def _decorate_community_posts(request, posts):
     saved_post_ids = set(
         CommunityPostSave.objects.filter(user=request.user, post_id__in=post_ids).values_list("post_id", flat=True)
     )
+    my_reports = CommunityReport.objects.filter(reporter=request.user).filter(
+        Q(post_id__in=post_ids) | Q(comment__post_id__in=post_ids)
+    )
+    reported_post_ids = set(my_reports.filter(comment__isnull=True).values_list("post_id", flat=True))
+    reported_comment_ids = set(my_reports.filter(comment__isnull=False).values_list("comment_id", flat=True))
 
     author_ids = {post.user_id for post in posts}
     author_trip_map = {
@@ -1735,7 +1905,22 @@ def _decorate_community_posts(request, posts):
         post.hashtag_tokens = post.hashtags_list
         post.display_media_items = _build_post_media_items(post)
         post.primary_media = post.display_media_items[0] if post.display_media_items else None
-        for comment in post.comments.all():
+        post.author_badge = author_profile.verified_badge
+        post.author_badge_label = author_profile.get_verified_badge_display() if author_profile.verified_badge else ""
+        post.can_manage = post.user_id == request.user.id
+        post.is_reported_by_me = post.id in reported_post_ids
+        comments = list(post.comments.all())
+        for comment in comments:
+            comment.vote_count = len(comment.votes.all())
+            comment.voted_by_me = any(vote.user_id == request.user.id for vote in comment.votes.all())
+            comment.can_accept = post.can_manage and comment.user_id != request.user.id
+            comment.is_reported_by_me = comment.id in reported_comment_ids
+        if post.is_question:
+            comments.sort(key=lambda item: (not item.is_accepted, -item.vote_count, item.created_at))
+        else:
+            comments.sort(key=lambda item: (not item.is_accepted, item.created_at))
+        post.sorted_comments = comments
+        for comment in comments:
             comment_profile = _get_or_create_profile(comment.user)
             comment.can_view_profile = _allows_profile_preview(request.user, comment.user, comment_profile)
             comment.author_name = (
@@ -1749,6 +1934,10 @@ def _decorate_community_posts(request, posts):
                 else ""
             )
             comment.author_initial = (comment.author_name or comment.user.username or "?")[:1].upper()
+            comment.author_badge = comment_profile.verified_badge
+            comment.author_badge_label = (
+                comment_profile.get_verified_badge_display() if comment_profile.verified_badge else ""
+            )
             comment.can_edit = comment.user_id == request.user.id
             comment.edit_form = CommunityCommentForm(instance=comment, prefix=f"comment-{comment.id}")
 
@@ -1854,6 +2043,7 @@ def _build_community_nav_items(active_section, sidebar_counts):
         "hotels",
         "transport",
         "guides",
+        "buddies",
         "popular",
         "my_posts",
         "saved",
@@ -1905,15 +2095,13 @@ def _build_community_shared_context(request, active_section):
         "hotels",
         "transport",
         "guides",
+        "buddies",
         "popular",
     }
     shortcut_keys = {"my_posts", "saved", "media", "members"}
     community_header_tabs = [item for item in community_nav_items if item["key"] in header_tab_keys]
     community_shortcuts = [item for item in community_nav_items if item["key"] in shortcut_keys]
-    community_cover_image = next(
-        (card["preview_url"] for card in recent_media_cards if card["media_type"] == "image"),
-        "",
-    )
+    community_cover_image = static("images/community/cover.svg")
     header_people = []
     for membership in community_members_preview[:8]:
         header_people.append(
@@ -1982,7 +2170,12 @@ def _build_community_shared_context(request, active_section):
         "media_type_options": COMMUNITY_MEDIA_TYPE_OPTIONS,
         "districts": District.objects.order_by("name"),
         "spots": TourSpot.objects.order_by("name")[:500],
-        "post_form": CommunityPostForm(),
+        "post_form": CommunityPostForm(initial=_composer_initial(request)),
+        "composer_autoopen": bool(request.GET.get("compose")),
+        "report_reasons": CommunityReport.REASON_CHOICES,
+        "open_report_count": (
+            CommunityReport.objects.filter(status="open").count() if request.user.is_staff else 0
+        ),
         "comment_form": CommunityCommentForm(),
         "active_section": active_section,
         "section_meta": COMMUNITY_SECTION_META[active_section],
@@ -1994,7 +2187,11 @@ def _render_community_post_section(request, active_section):
     _ensure_community_membership(request.user)
     posts_qs = _build_community_base_posts_queryset()
     posts_qs = _apply_community_section_scope(posts_qs, active_section, request.user)
+    if not request.user.is_staff:
+        posts_qs = posts_qs.filter(Q(is_hidden=False) | Q(user=request.user))
     posts_qs, filters = _apply_community_post_filters(posts_qs, request, active_section)
+    if active_section == "buddies" and filters.get("sort") == "latest":
+        posts_qs = posts_qs.order_by(F("trip_date").asc(nulls_last=True), "-created_at")
     posts = list(posts_qs[:24])
     _record_community_post_views(request.user, posts)
     _decorate_community_posts(request, posts)
@@ -2083,6 +2280,11 @@ def community_guides(request):
 
 
 @login_required
+def community_travel_buddies(request):
+    return _render_community_post_section(request, "buddies")
+
+
+@login_required
 def community_popular(request):
     return _render_community_post_section(request, "popular")
 
@@ -2127,9 +2329,9 @@ def community_create_post(request):
             post=post,
             text=f"{post.title} {post.content}",
         )
-        messages.success(request, "Community post published.")
+        messages.success(request, _say(request, "Community post published.", "পোস্ট প্রকাশ হয়েছে।"))
     else:
-        messages.error(request, "Could not publish post. Please check required fields.")
+        messages.error(request, _say(request, "Could not publish post. Please check the fields (a buddy post needs a future trip date).", "পোস্ট প্রকাশ করা যায়নি। ঘরগুলো দেখুন (ভ্রমণসঙ্গী পোস্টে সামনের তারিখ লাগবে)।"))
     return redirect(_safe_redirect_url(request, "community"))
 
 
@@ -2156,9 +2358,10 @@ def community_add_comment(request, post_id):
             post=post,
             text=comment.content,
         )
-        messages.success(request, "Comment added.")
+        _notify_thread_participants(request.user, post)
+        messages.success(request, _say(request, "Comment added.", "উত্তর যোগ হয়েছে।"))
     else:
-        messages.error(request, "Comment could not be added. Add text or media.")
+        messages.error(request, _say(request, "Comment could not be added. Add text or media.", "উত্তর যোগ হয়নি। লেখা বা মিডিয়া দিন।"))
     next_url = _safe_redirect_url(request, "community")
     return redirect(f"{next_url}#comments-{post.id}")
 
@@ -2933,7 +3136,11 @@ def dashboard(request):
 
 @login_required
 def my_trips(request):
-    reminder_form = TripReminderForm()
+    reminder_initial = {}
+    remind_guide = GUIDES_BY_SLUG.get(request.GET.get("remind", ""))
+    if remind_guide:
+        reminder_initial["title"] = f"Trip to {remind_guide['name_en']}"[:120]
+    reminder_form = TripReminderForm(initial=reminder_initial)
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -2984,6 +3191,11 @@ def my_trips(request):
         )
         upcoming_reminder_iso = reminder_dt.isoformat()
     upcoming_route_data = _build_next_trip_route_context(upcoming_reminder)
+    upcoming_guide = None
+    if upcoming_reminder:
+        from .reminders import reminder_guide
+
+        upcoming_guide = reminder_guide(upcoming_reminder)
 
     context = {
         "trips": trips,
@@ -2991,6 +3203,7 @@ def my_trips(request):
         "upcoming_reminder": upcoming_reminder,
         "upcoming_reminder_iso": upcoming_reminder_iso,
         "upcoming_route_data": upcoming_route_data,
+        "upcoming_guide": upcoming_guide,
         "google_maps_embed_api_key": settings.GOOGLE_MAPS_EMBED_API_KEY,
         "route_districts_json": list(
             District.objects.values("id", "name", "division_id").order_by("name")
@@ -3014,6 +3227,35 @@ def my_trips(request):
     return render(request, "trips/my_trips.html", context)
 
 
+def _trip_form_context(form, *, is_edit, trip):
+    """The add/edit trip page picks a spot with one search box; show the chosen one."""
+    from .guide_data import DISTRICT_GUIDES, find_guide
+
+    selected_spot = None
+    raw = form["spot"].value()
+    if raw and str(raw).isdigit():
+        spot = TourSpot.objects.select_related("upazila__district").filter(id=int(raw)).first()
+        if spot:
+            guide = find_guide(spot.upazila.district.name)
+            selected_spot = {
+                "id": spot.id,
+                "name": spot.name,
+                "upazila": spot.upazila.name,
+                "district_en": guide["name_en"] if guide else spot.upazila.district.name,
+                "district_bn": guide["name_bn"] if guide else spot.upazila.district.name,
+            }
+    return {
+        "form": form,
+        "is_edit": is_edit,
+        "trip": trip,
+        "selected_spot": selected_spot,
+        "all_guides": sorted(DISTRICT_GUIDES, key=lambda g: g["name_en"]),
+        "location_errors": [
+            error for name in ("division", "district", "upazila", "spot") for error in form[name].errors
+        ],
+    }
+
+
 @login_required
 def trip_create(request):
     if request.method == "POST":
@@ -3031,15 +3273,7 @@ def trip_create(request):
                 initial[field_name] = int(value)
         form = TripForm(initial=initial)
 
-    return render(
-        request,
-        "trips/trip_form.html",
-        {
-            "form": form,
-            "is_edit": False,
-            "trip": None,
-        },
-    )
+    return render(request, "trips/trip_form.html", _trip_form_context(form, is_edit=False, trip=None))
 
 
 @login_required
@@ -3056,15 +3290,7 @@ def trip_edit(request, trip_id):
     else:
         form = TripForm(instance=trip)
 
-    return render(
-        request,
-        "trips/trip_form.html",
-        {
-            "form": form,
-            "is_edit": True,
-            "trip": trip,
-        },
-    )
+    return render(request, "trips/trip_form.html", _trip_form_context(form, is_edit=True, trip=trip))
 
 
 @login_required
@@ -3526,42 +3752,6 @@ def saved_spot_delete(request, saved_id):
     saved.delete()
     messages.success(request, "Saved spot removed.")
     return redirect("saved_spots")
-
-
-def travel_map(request):
-    spots_qs = TourSpot.objects.select_related("upazila__district__division").annotate(
-        total_visits=Count("trips"),
-    )
-    if request.user.is_authenticated:
-        spots_qs = spots_qs.annotate(my_visits=Count("trips", filter=Q(trips__user=request.user)))
-    else:
-        spots_qs = spots_qs.annotate(my_visits=Value(0, output_field=IntegerField()))
-
-    spots = spots_qs.order_by("name")
-
-    map_spots = []
-    for spot in spots:
-        map_spots.append(
-            {
-                "id": spot.id,
-                "name": spot.name,
-                "category": spot.category,
-                "division": spot.division.name,
-                "district": spot.district.name,
-                "upazila": spot.upazila.name,
-                "latitude": float(spot.latitude) if spot.latitude is not None else None,
-                "longitude": float(spot.longitude) if spot.longitude is not None else None,
-                "total_visits": spot.total_visits,
-                "my_visits": spot.my_visits,
-            }
-        )
-
-    context = {
-        "divisions_json": list(Division.objects.values("id", "name").order_by("name")),
-        "map_spots_json": map_spots,
-        "trip_count": Trip.objects.filter(user=request.user).count() if request.user.is_authenticated else 0,
-    }
-    return render(request, "trips/map.html", context)
 
 
 def api_districts(request):

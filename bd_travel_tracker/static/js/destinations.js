@@ -141,8 +141,10 @@
         const map = L.map(mapNode, {
             scrollWheelZoom: false,
         });
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: "&copy; OpenStreetMap contributors",
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+            // OSM tiles need a Referer; the site default (same-origin) sends none and gets 403.
+            referrerPolicy: "strict-origin-when-cross-origin",
         }).addTo(map);
 
         const bounds = [];
@@ -317,8 +319,10 @@
         const map = L.map(mapNode, {
             scrollWheelZoom: false,
         }).setView([detailSpot.latitude, detailSpot.longitude], 10);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: "&copy; OpenStreetMap contributors",
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+            // OSM tiles need a Referer; the site default (same-origin) sends none and gets 403.
+            referrerPolicy: "strict-origin-when-cross-origin",
         }).addTo(map);
 
         L.marker([detailSpot.latitude, detailSpot.longitude])

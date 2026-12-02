@@ -361,6 +361,20 @@ class UserProfile(models.Model):
     public_profile = models.BooleanField(default=True)
     allow_dm = models.BooleanField(default=True)
     last_active_at = models.DateTimeField(blank=True, null=True)
+    VERIFIED_BADGE_CHOICES = [
+        ("", "None"),
+        ("guide", "Local guide"),
+        ("agency", "Verified agency"),
+        ("expert", "Travel expert"),
+    ]
+    verified_badge = models.CharField(
+        max_length=12,
+        choices=VERIFIED_BADGE_CHOICES,
+        blank=True,
+        default="",
+        help_text="Set by staff after checking the person or agency.",
+    )
+    last_digest_sent_at = models.DateTimeField(blank=True, null=True)
     contact_visibility = models.CharField(
         max_length=12,
         choices=VISIBILITY_CHOICES,
@@ -865,6 +879,7 @@ class CommunityPost(models.Model):
         ("hotels_stay", "Hotels & Stay"),
         ("transport_advice", "Transport Advice"),
         ("travel_guide", "Travel Guide"),
+        ("travel_buddy", "Travel Buddy"),
     ]
     LEGACY_POST_TYPE_CHOICES = [
         ("travel_question", "Travel Question"),
@@ -923,6 +938,9 @@ class CommunityPost(models.Model):
     audio_file = models.FileField(upload_to="community/posts/audio/", blank=True, null=True)
     video_file = models.FileField(upload_to="community/posts/video/", blank=True, null=True)
     is_resolved = models.BooleanField(default=False)
+    trip_date = models.DateField(blank=True, null=True, help_text="Travel buddy posts: the day the trip starts.")
+    buddy_slots = models.PositiveSmallIntegerField(blank=True, null=True, help_text="Travel buddy posts: people wanted.")
+    is_hidden = models.BooleanField(default=False, help_text="Hidden by moderation; only the author and staff see it.")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -931,6 +949,10 @@ class CommunityPost(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.user.username})"
+
+    @property
+    def is_question(self):
+        return self.post_type in {"help", "travel_question", "lost_found"}
 
     def clean(self):
         has_media = any([self.image_file, self.audio_file, self.video_file])
@@ -1098,6 +1120,7 @@ class CommunityComment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     edited_at = models.DateTimeField(blank=True, null=True)
+    is_accepted = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["created_at"]
@@ -1211,6 +1234,8 @@ class CommunityNotification(models.Model):
         ("follow", "Follow"),
         ("direct_message", "Direct Message"),
         ("call", "Call"),
+        ("accepted", "Answer accepted"),
+        ("thread_reply", "New reply"),
     ]
 
     user = models.ForeignKey(
@@ -1249,6 +1274,80 @@ class CommunityNotification(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.kind}"
+
+
+class CommunityCommentVote(models.Model):
+    comment = models.ForeignKey(CommunityComment, on_delete=models.CASCADE, related_name="votes")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="community_comment_votes",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["comment", "user"], name="uniq_comment_vote_per_user"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} upvoted comment {self.comment_id}"
+
+
+class CommunityReport(models.Model):
+    REASON_CHOICES = [
+        ("spam", "Spam or advertising"),
+        ("scam", "Scam or fraud"),
+        ("abuse", "Harassment or hate"),
+        ("wrong_info", "Wrong or dangerous info"),
+        ("other", "Something else"),
+    ]
+    STATUS_CHOICES = [
+        ("open", "Open"),
+        ("actioned", "Content hidden"),
+        ("dismissed", "Dismissed"),
+    ]
+
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="community_reports",
+    )
+    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, null=True, blank=True, related_name="reports")
+    comment = models.ForeignKey(
+        CommunityComment, on_delete=models.CASCADE, null=True, blank=True, related_name="reports"
+    )
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES)
+    details = models.CharField(max_length=500, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="open")
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(blank=True, null=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="community_reports_reviewed",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reporter", "post"],
+                condition=models.Q(comment__isnull=True),
+                name="uniq_post_report_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["reporter", "comment"],
+                condition=models.Q(comment__isnull=False),
+                name="uniq_comment_report_per_user",
+            ),
+        ]
+
+    def __str__(self):
+        target = f"comment {self.comment_id}" if self.comment_id else f"post {self.post_id}"
+        return f"{self.get_reason_display()} report on {target}"
 
 
 class CommunityMembership(models.Model):
@@ -1538,6 +1637,80 @@ class LoginThrottle(models.Model):
     def __str__(self):
         return f"Login throttle {self.key[:8]} ({self.failures})"
 
+
+class GoogleAccount(models.Model):
+    """Links a Cholo Bd user to a Google account (OpenID Connect subject)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="google_accounts",
+    )
+    google_sub = models.CharField(max_length=255, unique=True)
+    email = models.EmailField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user} ({self.email})"
+
+
+
+def _new_map_share_code():
+    import secrets
+
+    return secrets.token_urlsafe(9)
+
+
+class TravelMap(models.Model):
+    """A traveler's personal district map, optionally shared by a public link."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="travel_map",
+    )
+    title = models.CharField(max_length=80, blank=True)
+    share_code = models.CharField(max_length=24, unique=True, default=_new_map_share_code)
+    is_public = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} map"
+
+
+class DistrictMark(models.Model):
+    STATUS_LIVED = "lived"
+    STATUS_STAYED = "stayed"
+    STATUS_VISITED = "visited"
+    STATUS_PASSED = "passed"
+    STATUS_WISH = "wish"
+    STATUS_CHOICES = [
+        (STATUS_LIVED, "Lived here"),
+        (STATUS_STAYED, "Stayed overnight"),
+        (STATUS_VISITED, "Day visit"),
+        (STATUS_PASSED, "Passed through"),
+        (STATUS_WISH, "Want to go"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="district_marks",
+    )
+    district_slug = models.SlugField(max_length=40)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "district_slug"], name="unique_district_mark_per_user"),
+        ]
+        ordering = ["district_slug"]
+
+    def __str__(self):
+        return f"{self.user} {self.district_slug}: {self.status}"
 
 @receiver(post_save, sender=get_user_model())
 def ensure_profile_exists(sender, instance, created, **kwargs):

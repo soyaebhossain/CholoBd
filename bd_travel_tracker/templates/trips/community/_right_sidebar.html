@@ -1,46 +1,47 @@
-{% load humanize %}
+{% load humanize cholo_i18n %}
 <div class="community-right-stack sticky-xl-top">
     <div class="card mb-3 community-about-card">
         <div class="card-body">
-            <h2 class="h5 mb-3">About</h2>
-            <p class="mb-1 fw-semibold">{{ community_group_name }}</p>
-            <p class="small text-muted mb-3">Cholo Bd community helps travelers with route planning, stay tips, safety updates, and local guidance.</p>
+            <h2 class="h5 mb-3">{% tr "About" "পরিচিতি" %}</h2>
+            <p class="mb-1 fw-semibold">{% tr "Cholo Bd Community" "Cholo Bd কমিউনিটি" %}</p>
+            <p class="small text-muted mb-3">{% tr "Travelers helping travelers with routes, stays, safety updates and local tips across Bangladesh." "রুট, থাকা, নিরাপত্তা আর স্থানীয় টিপস নিয়ে বাংলাদেশের ভ্রমণকারীরা একে অপরকে সাহায্য করেন।" %}</p>
 
             <div class="community-about-facts">
                 <div class="community-about-fact">
                     <i class="bi bi-globe2"></i>
                     <div>
-                        <strong>Public</strong>
-                        <span>Anyone can see who&apos;s in the group and what they post.</span>
+                        <strong>{% tr "Public" "পাবলিক" %}</strong>
+                        <span>{% tr "Members can see who is in the group and what they post." "সদস্যরা দেখতে পান গ্রুপে কে আছেন আর কী পোস্ট করছেন।" %}</span>
                     </div>
                 </div>
                 <div class="community-about-fact">
-                    <i class="bi bi-eye"></i>
+                    <i class="bi bi-shield-check"></i>
                     <div>
-                        <strong>Visible</strong>
-                        <span>Anyone can find this group.</span>
+                        <strong>{% tr "Moderated" "মডারেটেড" %}</strong>
+                        <span>{% tr "Anyone can report a post. Our team reviews every report." "যে কেউ পোস্ট রিপোর্ট করতে পারেন, আমাদের টিম প্রতিটি রিপোর্ট দেখে।" %} <a href="{% url 'community_guidelines' %}">{% tr "Rules" "নিয়ম" %}</a></span>
                     </div>
                 </div>
                 <div class="community-about-fact">
                     <i class="bi bi-geo-alt"></i>
                     <div>
-                        <strong>Bangladesh</strong>
-                        <span>{{ community_stats.members|intcomma }} members • {{ community_stats.posts_today|intcomma }} posts today</span>
+                        <strong>{% tr "Bangladesh" "বাংলাদেশ" %}</strong>
+                        <span>{% num community_stats.members %} {% tr "members" "সদস্য" %} • {% tr "posts today" "আজকের পোস্ট" %}: {% num community_stats.posts_today %}</span>
                     </div>
                 </div>
             </div>
 
-            <a class="btn btn-outline-secondary w-100 mt-3" href="{% url 'community_members' %}">
-                Learn more about this group
-            </a>
+            <div class="d-grid gap-2 mt-3">
+                <a class="btn btn-primary" href="{% url 'community_travel_buddies' %}"><i class="bi bi-people-fill me-1"></i>{% tr "Find a travel buddy" "ভ্রমণসঙ্গী খুঁজুন" %}</a>
+                <a class="btn btn-outline-secondary" href="{% url 'community_members' %}">{% tr "See members" "সদস্যদের দেখুন" %}</a>
+            </div>
         </div>
     </div>
 
     <div class="card mb-3 community-media-card">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-                <h2 class="h6 mb-0"><i class="bi bi-images me-1"></i>Recent media</h2>
-                <a href="{% url 'community_media_gallery' %}" class="small text-decoration-none">See all</a>
+                <h2 class="h6 mb-0"><i class="bi bi-images me-1"></i>{% tr "Recent media" "সাম্প্রতিক মিডিয়া" %}</h2>
+                <a href="{% url 'community_media_gallery' %}" class="small text-decoration-none">{% tr "See all" "সব দেখুন" %}</a>
             </div>
             <div class="community-media-grid">
                 {% for media in recent_media|slice:":4" %}
@@ -54,7 +55,7 @@
                     {% endif %}
                 </a>
                 {% empty %}
-                <p class="small text-muted mb-0">No media yet.</p>
+                <p class="small text-muted mb-0">{% tr "No media yet." "এখনো কোনো মিডিয়া নেই।" %}</p>
                 {% endfor %}
             </div>
         </div>
@@ -64,7 +65,7 @@
     <div class="card community-contributor-card">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-                <h2 class="h6 mb-0"><i class="bi bi-award me-1"></i>Top contributors</h2>
+                <h2 class="h6 mb-0"><i class="bi bi-award me-1"></i>{% tr "Top contributors" "সেরা অবদানকারী" %}</h2>
                 <span class="badge text-bg-light">{{ top_contributors|length }}</span>
             </div>
             <ul class="list-unstyled small mb-0">
@@ -73,9 +74,9 @@
                     <div class="community-member-main">
                         <div class="community-avatar-wrap community-avatar-wrap-sm">
                             {% if person.avatar %}
-                            <img class="community-avatar community-avatar-sm" src="{{ person.avatar }}" alt="{{ person.display_name }}">
+                            <img class="community-avatar community-avatar-sm" src="{{ person.avatar }}" alt="{{ person.display_name }}" loading="lazy">
                             {% else %}
-                            <span class="community-avatar-placeholder community-avatar-placeholder-sm"><i class="bi bi-person"></i></span>
+                            <span class="community-avatar-placeholder community-avatar-placeholder-sm community-avatar-initial" data-initial="{{ person.display_name|first|upper }}">{{ person.display_name|first|upper }}</span>
                             {% endif %}
                             {% if person.is_online %}<span class="community-online-dot"></span>{% endif %}
                         </div>

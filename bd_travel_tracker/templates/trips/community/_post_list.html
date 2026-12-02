@@ -1,3 +1,4 @@
+{% load cholo_i18n %}
 {% if posts %}
     {% if show_post_grid %}
     <div class="row g-3">
@@ -17,8 +18,14 @@
 {% else %}
 <div class="card">
     <div class="card-body text-center text-muted py-5">
+        {% if active_section == 'buddies' %}
+        <i class="bi bi-people fs-2 d-block mb-2"></i>
+        {% tr "No upcoming buddy posts yet. Post your trip and find company." "এখনো কোনো ভ্রমণসঙ্গী পোস্ট নেই। আপনার ট্রিপ পোস্ট করে সঙ্গী খুঁজুন।" %}
+        <div class="mt-3"><button type="button" class="btn btn-primary js-open-post-modal" data-bs-toggle="modal" data-bs-target="#communityPostModal" data-post-type="travel_buddy" data-focus-field="#id_title"><i class="bi bi-plus-lg me-1"></i>{% tr "Post my trip" "আমার ট্রিপ পোস্ট করুন" %}</button></div>
+        {% else %}
         <i class="bi bi-chat-square-text fs-2 d-block mb-2"></i>
-        No community posts found for the selected route or filters.
+        {% tr "No posts match these filters yet." "এই ফিল্টারে এখনো কোনো পোস্ট নেই।" %}
+        {% endif %}
     </div>
 </div>
 {% endif %}

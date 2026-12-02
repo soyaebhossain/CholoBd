@@ -1,127 +1,154 @@
-﻿{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %}
+{% load static cholo_i18n %}
 
-{% block title %}{% if is_edit %}Edit Trip{% else %}Add New Trip{% endif %} | Cholo Bd{% endblock %}
+{% block title %}{% if is_edit %}{% tr "Edit trip" "ট্রিপ এডিট" %}{% else %}{% tr "Add a trip" "ট্রিপ যোগ করুন" %}{% endif %} | Cholo Bd{% endblock %}
+{% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
 
 {% block content %}
 <section class="app-page-header mb-4">
     {% if is_edit %}
-    <h1 class="h3 mb-1"><i class="bi bi-pencil-square me-2"></i>Edit Trip</h1>
-    <p class="text-muted mb-0">Update trip details and save changes. Total cost will auto-recalculate.</p>
+    <h1 class="h3 mb-1"><i class="bi bi-pencil-square me-2"></i>{% tr "Edit trip" "ট্রিপ এডিট করুন" %}</h1>
     {% else %}
-    <h1 class="h3 mb-1"><i class="bi bi-plus-circle me-2"></i>Add New Trip</h1>
-    <p class="text-muted mb-0">Select location hierarchy and add travel costs. Total cost is auto-calculated.</p>
+    <h1 class="h3 mb-1"><i class="bi bi-plus-circle me-2"></i>{% tr "Add a trip" "ট্রিপ যোগ করুন" %}</h1>
     {% endif %}
+    <p class="text-muted mb-0">{% tr "Three quick steps: where, when, and how much it cost." "তিনটি সহজ ধাপ: কোথায়, কবে, আর কত খরচ হলো।" %}</p>
 </section>
 
-<div class="card">
-    <div class="card-body">
-        <form
-            id="trip-form"
-            method="post"
-            data-district-url="{% url 'api_districts' %}"
-            data-upazila-url="{% url 'api_upazilas' %}"
-            data-spot-url="{% url 'api_spots' %}"
-        >
-            {% csrf_token %}
+<form
+    id="trip-form"
+    method="post"
+    class="trip-steps"
+    data-search-url="{% url 'planner_spot_search' %}"
+    data-detail-url="{% url 'planner_spot_detail' 0 %}"
+    data-lang="{{ active_language|default:'en' }}"
+>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 
-            {% if form.non_field_errors %}
-                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-            {% endif %}
+    <input type="hidden" name="{{ form.division.html_name }}" id="id_division" value="{{ form.division.value|default_if_none:'' }}">
+    <input type="hidden" name="{{ form.district.html_name }}" id="id_district" value="{{ form.district.value|default_if_none:'' }}">
+    <input type="hidden" name="{{ form.upazila.html_name }}" id="id_upazila" value="{{ form.upazila.value|default_if_none:'' }}">
+    <input type="hidden" name="{{ form.spot.html_name }}" id="id_spot" value="{{ form.spot.value|default_if_none:'' }}">
 
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.division.id_for_label }}"><i class="bi bi-diagram-3 me-1"></i>Division</label>
-                    {{ form.division }}
-                    {% if form.division.errors %}<div class="text-danger small mt-1">{{ form.division.errors }}</div>{% endif %}
+    <section class="card trip-step">
+        <div class="card-body">
+            <h2 class="trip-step-title"><span class="trip-step-num">{% num 1 %}</span>{% tr "Where did you go?" "কোথায় গিয়েছিলেন?" %}</h2>
+
+            <div class="trip-spot-chosen" data-spot-chosen{% if not selected_spot %} hidden{% endif %}>
+                <i class="bi bi-geo-alt-fill"></i>
+                <div class="flex-grow-1 min-w-0">
+                    <strong data-chosen-name>{{ selected_spot.name }}</strong>
+                    <small data-chosen-place>{% if selected_spot %}{{ selected_spot.upazila }}, {% pick selected_spot.district_en selected_spot.district_bn %}{% endif %}</small>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.district.id_for_label }}"><i class="bi bi-building me-1"></i>District</label>
-                    {{ form.district }}
-                    {% if form.district.errors %}<div class="text-danger small mt-1">{{ form.district.errors }}</div>{% endif %}
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.upazila.id_for_label }}"><i class="bi bi-signpost-split me-1"></i>Upazila/Thana</label>
-                    {{ form.upazila }}
-                    {% if form.upazila.errors %}<div class="text-danger small mt-1">{{ form.upazila.errors }}</div>{% endif %}
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.spot.id_for_label }}"><i class="bi bi-pin-map me-1"></i>Tour Spot</label>
-                    {{ form.spot }}
-                    {% if form.spot.errors %}<div class="text-danger small mt-1">{{ form.spot.errors }}</div>{% endif %}
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.trip_source.id_for_label }}"><i class="bi bi-people me-1"></i>Trip Source</label>
-                    {{ form.trip_source }}
-                    {% if form.trip_source.errors %}<div class="text-danger small mt-1">{{ form.trip_source.errors }}</div>{% endif %}
-                </div>
-                <div class="col-md-6" data-agency-name-group {% if form.trip_source.value != 'agency' %}hidden{% endif %}>
-                    <label class="form-label" for="{{ form.agency_name.id_for_label }}"><i class="bi bi-buildings me-1"></i>Agency Name</label>
-                    {{ form.agency_name }}
-                    {% if form.agency_name.errors %}<div class="text-danger small mt-1">{{ form.agency_name.errors }}</div>{% endif %}
-                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-change-spot><i class="bi bi-arrow-repeat me-1"></i>{% tr "Change" "বদলান" %}</button>
             </div>
 
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.from_date.id_for_label }}"><i class="bi bi-calendar-event me-1"></i>From Date</label>
+            <div class="trip-spot-picker" data-spot-picker{% if selected_spot %} hidden{% endif %}>
+                <div class="row g-2">
+                    <div class="col-md-5">
+                        <label class="form-label small" for="tripSpotDistrict">{% tr "District (optional)" "জেলা (ঐচ্ছিক)" %}</label>
+                        <select class="form-select" id="tripSpotDistrict">
+                            <option value="">{% tr "All districts" "সব জেলা" %}</option>
+                            {% for guide in all_guides %}<option value="{{ guide.slug }}">{% pick guide.name_en guide.name_bn %}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small" for="tripSpotSearch">{% tr "Search the spot" "স্পটের নাম লিখুন" %}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="search" class="form-control" id="tripSpotSearch" autocomplete="off" placeholder="{% tr 'e.g. Sajek, Ratargul, কুয়াকাটা' 'যেমন: সাজেক, রাতারগুল, Kuakata' %}">
+                        </div>
+                    </div>
+                </div>
+                <div class="spot-finder-results trip-spot-results mt-2" id="tripSpotResults" role="listbox" aria-label="{% tr 'Matching spots' 'মিলে যাওয়া স্পট' %}">
+                    <p class="text-muted small mb-0 p-2">{% tr "Type the spot name or pick a district." "স্পটের নাম লিখুন বা জেলা বাছুন।" %}</p>
+                </div>
+            </div>
+            {% if location_errors %}<div class="text-danger small mt-2" data-location-error>{% tr "Please choose a spot from the list." "তালিকা থেকে একটি স্পট বাছুন।" %}</div>{% endif %}
+
+            <div class="trip-spot-insight mt-3" data-spot-insight hidden aria-live="polite"></div>
+        </div>
+    </section>
+
+    <section class="card trip-step">
+        <div class="card-body">
+            <h2 class="trip-step-title"><span class="trip-step-num">{% num 2 %}</span>{% tr "When and how?" "কবে ও কীভাবে?" %}</h2>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="{{ form.from_date.id_for_label }}">{% tr "Start date" "যাওয়ার তারিখ" %}</label>
                     {{ form.from_date }}
                     {% if form.from_date.errors %}<div class="text-danger small mt-1">{{ form.from_date.errors }}</div>{% endif %}
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.to_date.id_for_label }}"><i class="bi bi-calendar-check me-1"></i>To Date (Optional)</label>
+                <div class="col-sm-6">
+                    <label class="form-label" for="{{ form.to_date.id_for_label }}">{% tr "Return date (optional)" "ফেরার তারিখ (ঐচ্ছিক)" %}</label>
                     {{ form.to_date }}
                     {% if form.to_date.errors %}<div class="text-danger small mt-1">{{ form.to_date.errors }}</div>{% endif %}
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{ form.hotel_name.id_for_label }}"><i class="bi bi-house-door me-1"></i>Hotel/Stay (Optional)</label>
+                <div class="col-sm-6">
+                    <span class="form-label d-block">{% tr "Who arranged it?" "কে আয়োজন করেছে?" %}</span>
+                    <div class="style-toggle" role="radiogroup">
+                        {% for value, label in form.fields.trip_source.choices %}{% if value %}
+                        <input type="radio" class="visually-hidden" name="{{ form.trip_source.html_name }}" id="source-{{ value }}" value="{{ value }}" data-trip-source-field{% if form.trip_source.value == value or not form.trip_source.value and forloop.counter == 1 %} checked{% endif %}>
+                        <label for="source-{{ value }}">{% if value == 'agency' %}{% tr "Travel agency" "ট্রাভেল এজেন্সি" %}{% elif value == 'self' %}{% tr "Myself" "নিজে" %}{% else %}{% tx label %}{% endif %}</label>
+                        {% endif %}{% endfor %}
+                    </div>
+                </div>
+                <div class="col-sm-6" data-agency-name-group{% if form.trip_source.value != 'agency' %} hidden{% endif %}>
+                    <label class="form-label" for="{{ form.agency_name.id_for_label }}">{% tr "Agency name" "এজেন্সির নাম" %}</label>
+                    {{ form.agency_name }}
+                    {% if form.agency_name.errors %}<div class="text-danger small mt-1">{{ form.agency_name.errors }}</div>{% endif %}
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="{{ form.hotel_name.id_for_label }}">{% tr "Where did you stay? (optional)" "কোথায় ছিলেন? (ঐচ্ছিক)" %}</label>
                     {{ form.hotel_name }}
-                    {% if form.hotel_name.errors %}<div class="text-danger small mt-1">{{ form.hotel_name.errors }}</div>{% endif %}
                 </div>
             </div>
+        </div>
+    </section>
 
-            <div class="mb-3">
-                <label class="form-label" for="{{ form.notes.id_for_label }}"><i class="bi bi-journal-text me-1"></i>Notes</label>
-                {{ form.notes }}
-                {% if form.notes.errors %}<div class="text-danger small mt-1">{{ form.notes.errors }}</div>{% endif %}
-            </div>
-
-            <h2 class="h5 mt-4"><i class="bi bi-cash-stack me-2"></i>Cost Breakdown</h2>
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <label class="form-label" for="{{ form.transport_cost.id_for_label }}">Transport Cost</label>
+    <section class="card trip-step">
+        <div class="card-body">
+            <h2 class="trip-step-title"><span class="trip-step-num">{% num 3 %}</span>{% tr "How much did it cost?" "কত খরচ হলো?" %}<span class="trip-cost-total ms-auto" data-cost-total>Tk 0</span></h2>
+            <p class="small text-muted">{% tr "In Taka. Leave 0 if not needed. Your costs help others plan." "টাকায় লিখুন। দরকার না হলে ০ রাখুন। আপনার খরচ দেখে অন্যরা প্ল্যান করতে পারবে।" %}</p>
+            <div class="row g-3 trip-cost-grid">
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="{{ form.transport_cost.id_for_label }}"><i class="bi bi-bus-front me-1"></i>{% tr "Transport" "যাতায়াত" %}</label>
                     {{ form.transport_cost }}
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="{{ form.food_cost.id_for_label }}">Food Cost</label>
-                    {{ form.food_cost }}
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="{{ form.hotel_cost.id_for_label }}">Hotel Cost</label>
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="{{ form.hotel_cost.id_for_label }}"><i class="bi bi-building me-1"></i>{% tr "Hotel" "হোটেল" %}</label>
                     {{ form.hotel_cost }}
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="{{ form.ticket_cost.id_for_label }}">Ticket Cost</label>
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="{{ form.food_cost.id_for_label }}"><i class="bi bi-cup-hot me-1"></i>{% tr "Food" "খাবার" %}</label>
+                    {{ form.food_cost }}
+                </div>
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="{{ form.ticket_cost.id_for_label }}"><i class="bi bi-ticket-perforated me-1"></i>{% tr "Tickets" "টিকিট" %}</label>
                     {{ form.ticket_cost }}
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="{{ form.other_cost.id_for_label }}">Other Cost</label>
+                <div class="col-6 col-md-4">
+                    <label class="form-label" for="{{ form.other_cost.id_for_label }}"><i class="bi bi-three-dots me-1"></i>{% tr "Other" "অন্যান্য" %}</label>
                     {{ form.other_cost }}
                 </div>
             </div>
-
-            <div class="d-flex gap-2">
-                {% if is_edit %}
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Update Trip</button>
-                <a href="{% url 'trip_detail' trip.id %}" class="btn btn-outline-secondary"><i class="bi bi-x-circle me-1"></i>Cancel</a>
-                {% else %}
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save Trip</button>
-                <a href="{% url 'my_trips' %}" class="btn btn-outline-secondary"><i class="bi bi-x-circle me-1"></i>Cancel</a>
-                {% endif %}
+            <div class="mt-3">
+                <label class="form-label" for="{{ form.notes.id_for_label }}">{% tr "Tips for the next traveler (optional)" "পরের ভ্রমণকারীর জন্য টিপস (ঐচ্ছিক)" %}</label>
+                {{ form.notes }}
             </div>
-        </form>
+        </div>
+    </section>
+
+    <div class="trip-steps-actions">
+        {% if is_edit %}
+        <a href="{% url 'trip_detail' trip.id %}" class="btn btn-outline-secondary">{% tr "Cancel" "বাতিল" %}</a>
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check2-circle me-1"></i>{% tr "Save changes" "পরিবর্তন সেভ করুন" %}</button>
+        {% else %}
+        <a href="{% url 'my_trips' %}" class="btn btn-outline-secondary">{% tr "Cancel" "বাতিল" %}</a>
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check2-circle me-1"></i>{% tr "Save trip" "ট্রিপ সেভ করুন" %}</button>
+        {% endif %}
     </div>
-</div>
+</form>
 {% endblock %}
 
 {% block extra_js %}
