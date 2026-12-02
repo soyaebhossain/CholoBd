@@ -23,6 +23,7 @@ from .guide_data import (
     find_guide,
     haversine_km,
 )
+from .route_options import route_options
 from .models import District, DistrictMark, TourSpot, TravelMap, Trip, Upazila, UserProfile
 
 EMERGENCY_CONTACTS = [
@@ -146,6 +147,10 @@ def districts(request):
     )
 
 
+def _origin_choices(exclude=""):
+    return sorted((guide for guide in DISTRICT_GUIDES if guide["slug"] != exclude), key=lambda guide: guide["name_en"])
+
+
 def district_detail(request, slug):
     guide = GUIDES_BY_SLUG.get(slug)
     if guide is None:
@@ -172,6 +177,9 @@ def district_detail(request, slug):
         visited = bool(set(district_ids) & _visited_district_ids(request.user))
 
     road_km, road_hours = estimate_road_travel(guide["distance_from_dhaka_km"])
+    route_from = GUIDES_BY_SLUG.get(request.GET.get("from", "")) or GUIDES_BY_SLUG["dhaka"]
+    if route_from["slug"] == slug and slug != "dhaka":
+        route_from = GUIDES_BY_SLUG["dhaka"]
     nearby = sorted(
         (other for other in DISTRICT_GUIDES if other["slug"] != slug),
         key=lambda other: haversine_km(guide["lat"], guide["lng"], other["lat"], other["lng"]),
@@ -191,6 +199,10 @@ def district_detail(request, slug):
             "road_hours": road_hours,
             "nearby": nearby,
             "emergency_contacts": EMERGENCY_CONTACTS,
+            "routes": route_options(route_from["slug"], slug),
+            "route_from": route_from,
+            "route_origin_choices": _origin_choices(exclude=slug),
+            "route_form_action": reverse("district_detail", args=[slug]),
         },
     )
 
@@ -526,6 +538,8 @@ def trip_planner(request):
             style_key,
             spots_by_slug,
         )
+        if plan["ordered"]:
+            plan["first_leg_routes"] = route_options(start["slug"], plan["ordered"][0]["slug"])
         if too_many:
             plan["warnings"].append(
                 (

@@ -2220,6 +2220,70 @@ class TravelGuideTests(TestCase):
         self.assertEqual(spot_group("", "কক্সবাজার সমুদ্র সৈকত"), "water")
         self.assertEqual(spot_group("castle"), "history")
 
+    def test_route_options_compare_modes(self):
+        from .route_options import route_options
+
+        options = {option["key"]: option for option in route_options("dhaka", "barishal")}
+        self.assertEqual(set(options), {"bus", "launch", "air"})
+        tags = {tag[0]: key for key, option in options.items() for tag in option["tags"]}
+        self.assertEqual(tags["fastest"], "air")
+        self.assertIn(tags["cheapest"], {"bus", "launch"})
+        self.assertIn("train", {option["key"] for option in route_options("dhaka", "sylhet")})
+        self.assertEqual(route_options("dhaka", "dhaka"), [])
+
+        response = self.client.get(reverse("district_detail", args=["sylhet"]), {"from": "chattogram"})
+        self.assertEqual(response.context["route_from"]["slug"], "chattogram")
+        self.assertContains(response, 'id="how-to-go"')
+
+    def test_trip_reminder_banner_and_calendar(self):
+        from datetime import timedelta
+
+        from .models import TripReminder
+
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        soon = timezone.localtime() + timedelta(hours=20)
+        reminder = TripReminder.objects.create(
+            user=self.user, title="Trip to Sylhet", spot=self.spot, reminder_date=soon.date(), reminder_time=soon.time()
+        )
+        response = self.client.get(reverse("districts"))
+        self.assertContains(response, "data-trip-alert")
+        self.assertEqual(response.context["upcoming_trip_alert"]["guide"]["slug"], "sylhet")
+
+        ics = self.client.get(reverse("reminder_calendar", args=[reminder.id]))
+        self.assertEqual(ics["Content-Type"], "text/calendar; charset=utf-8")
+        body = ics.content.decode()
+        self.assertIn("BEGIN:VEVENT", body)
+        self.assertIn("TRIGGER:-P1D", body)
+        self.assertIn("SUMMARY:Trip to Sylhet", body)
+
+        other = User.objects.create_user(username="someone_else", password="pass-12345-other")
+        other.profile.full_name, other.profile.phone = "Other", "01800000000"
+        other.profile.save()
+        other.email = "other@example.com"
+        other.save()
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(reverse("reminder_calendar", args=[reminder.id])).status_code, 404)
+
+        reminder.reminder_date = (timezone.localtime() + timedelta(days=5)).date()
+        reminder.save()
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get(reverse("districts")), "data-trip-alert")
+
+    def test_destination_detail_lists_nearby_facilities(self):
+        from .models import TourSpot
+
+        self.spot.latitude, self.spot.longitude = 25.08, 91.95
+        self.spot.save()
+        TourSpot.objects.create(upazila=self.spot.upazila, name="Swamp Inn", category="hotel", latitude=25.09, longitude=91.96)
+        TourSpot.objects.create(upazila=self.spot.upazila, name="Far Hotel", category="hotel", latitude=24.0, longitude=91.0)
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.get(reverse("destination_detail", args=[self.spot.id]))
+        self.assertEqual(response.status_code, 200)
+        facilities = response.context["facilities"]
+        self.assertEqual([row["name"] for row in facilities["stays"]], ["Swamp Inn"])
+        self.assertEqual(response.context["spot_guide"]["slug"], "sylhet")
+        self.assertTrue(response.context["routes"])
+
     def test_trip_planner_builds_plan_and_budget(self):
         response = self.client.get(
             reverse("trip_planner"),

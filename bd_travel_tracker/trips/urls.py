@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import google_auth, guide_views, public_views, views
+from . import google_auth, guide_views, public_views, reminders, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -52,6 +52,7 @@ urlpatterns = [
     path("register/", views.register_view, name="register"),
     path("travelers/<int:user_id>/", views.traveler_profile, name="traveler_profile"),
     path("trips/", views.my_trips, name="my_trips"),
+    path("trips/reminders/<int:reminder_id>/calendar.ics", reminders.reminder_calendar, name="reminder_calendar"),
     path("trips/add/", views.trip_create, name="trip_create"),
     path("trips/<int:trip_id>/", views.trip_detail, name="trip_detail"),
     path("trips/<int:trip_id>/edit/", views.trip_edit, name="trip_edit"),

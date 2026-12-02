@@ -1,0 +1,46 @@
+{% load cholo_i18n humanize %}
+{% comment %}Route comparison. Needs: routes, route_from (guide), route_to (guide). Optional: route_origin_choices, route_form_action.{% endcomment %}
+<section class="g-panel route-panel" id="how-to-go">
+    <div class="route-head">
+        <h2 class="g-panel-title mb-0"><span class="g-icon"><i class="bi bi-signpost-split"></i></span>{% tr "How to get there" "কীভাবে যাবেন" %}</h2>
+        {% if route_origin_choices %}
+        <form method="get" action="{{ route_form_action }}#how-to-go" class="route-from-form">
+            {% for key, value in route_keep_params %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+            <label class="small text-muted" for="routeFrom">{% tr "From" "কোথা থেকে" %}</label>
+            <select id="routeFrom" name="from" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for option in route_origin_choices %}
+                <option value="{{ option.slug }}" {% if option.slug == route_from.slug %}selected{% endif %}>{% pick option.name_en option.name_bn %}</option>
+                {% endfor %}
+            </select>
+            <noscript><button class="btn btn-sm btn-outline-primary" type="submit">{% tr "Go" "দেখুন" %}</button></noscript>
+        </form>
+        {% endif %}
+    </div>
+    <p class="route-sub">{% pick route_from.name_en route_from.name_bn %} <i class="bi bi-arrow-right"></i> {% pick route_to.name_en route_to.name_bn %}</p>
+    <div class="route-grid">
+        {% for option in routes %}
+        <article class="route-card{% for tag in option.tags %} is-{{ tag.0 }}{% endfor %}">
+            <div class="route-card-top">
+                <span class="route-icon"><i class="bi {{ option.icon }}"></i></span>
+                <div>
+                    <h3>{% pick option.label_en option.label_bn %}</h3>
+                    <div class="route-tags">{% for tag in option.tags %}<span class="route-tag tag-{{ tag.0 }}">{% pick tag.1 tag.2 %}</span>{% endfor %}</div>
+                </div>
+            </div>
+            <dl class="route-stats">
+                <div><dt>{% tr "Time" "সময়" %}</dt><dd>~{% num option.hours %} {% tr "hrs" "ঘণ্টা" %}</dd></div>
+                <div><dt>{% tr "Fare per person" "জনপ্রতি ভাড়া" %}</dt><dd>Tk {% num option.cost_low %}–{% num option.cost_high %}</dd></div>
+                <div><dt>{% tr "Comfort" "আরাম" %}</dt><dd class="route-comfort" aria-label="{{ option.comfort }}/5">{% for _ in option.comfort_range %}<i class="bi bi-star-fill"></i>{% endfor %}</dd></div>
+            </dl>
+            <ul class="route-facilities">
+                {% if active_language == 'bn' %}{% for item in option.facilities_bn %}<li><i class="bi bi-check2"></i>{{ item }}</li>{% endfor %}{% else %}{% for item in option.facilities_en %}<li><i class="bi bi-check2"></i>{{ item }}</li>{% endfor %}{% endif %}
+            </ul>
+            <p class="route-watch"><i class="bi bi-exclamation-circle"></i>{% pick option.watch_en option.watch_bn %}</p>
+            <a class="route-link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin={{ route_from.lat }},{{ route_from.lng }}&destination={{ route_to.lat }},{{ route_to.lng }}&travelmode={{ option.maps_mode }}">{% tr "Open in Google Maps" "গুগল ম্যাপে দেখুন" %} <i class="bi bi-box-arrow-up-right"></i></a>
+        </article>
+        {% empty %}
+        <p class="text-muted mb-0">{% tr "You are already here." "আপনি এখানেই আছেন।" %}</p>
+        {% endfor %}
+    </div>
+    <p class="disclaimer mb-0"><i class="bi bi-info-circle"></i><span>{% tr "Times and fares are estimates from distance. Check the operator before you book." "সময় ও ভাড়া দূরত্ব থেকে আনুমানিক হিসাব। বুক করার আগে যাচাই করুন।" %}</span></p>
+</section>

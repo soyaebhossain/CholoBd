@@ -2874,3 +2874,51 @@ body.theme-light .auth-card {
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
 }
+
+/* Trip coming up banner */
+.trip-alert-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+    padding: 0.85rem 1rem;
+    border-radius: 16px;
+    background: linear-gradient(120deg, #14663a, #1f8a4c 60%, #2a9d8f);
+    color: #ffffff;
+    box-shadow: 0 12px 28px rgba(20, 102, 58, 0.25);
+}
+
+.trip-alert-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 1.15rem;
+}
+
+.trip-alert-text {
+    display: flex;
+    flex: 1 1 260px;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.trip-alert-text span {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.85rem;
+}
+
+.trip-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.app-main.p-0 > .trip-alert-banner {
+    width: min(1116px, calc(100% - 2rem));
+    margin: 1rem auto;
+}

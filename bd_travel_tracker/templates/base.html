@@ -148,6 +148,20 @@
 </div>
 
 <main id="main-content" tabindex="-1" class="app-main {% block main_class %}container py-4{% endblock %}">
+    {% if upcoming_trip_alert %}
+    <div class="trip-alert-banner" role="status" data-trip-alert>
+        <span class="trip-alert-icon"><i class="bi bi-bell-fill"></i></span>
+        <div class="trip-alert-text">
+            <strong>{% if upcoming_trip_alert.is_today %}{% tr "Your trip is today" "আজ আপনার ট্রিপ" %}{% else %}{% tr "Your trip is coming up" "আপনার ট্রিপ সামনে" %}{% endif %}: {{ upcoming_trip_alert.reminder.title }}</strong>
+            <span>{{ upcoming_trip_alert.when|date:"D d M, h:i A" }} · {% tr "about" "প্রায়" %} {% num upcoming_trip_alert.hours_left %} {% tr "hours left" "ঘণ্টা বাকি" %}{% if upcoming_trip_alert.reminder.spot %} · {{ upcoming_trip_alert.reminder.spot.name }}{% endif %}</span>
+        </div>
+        <div class="trip-alert-actions">
+            {% if upcoming_trip_alert.guide %}<a class="btn btn-sm btn-light" href="{% url 'district_detail' upcoming_trip_alert.guide.slug %}#how-to-go"><i class="bi bi-signpost-split me-1"></i>{% tr "Routes" "রুট" %}</a>{% endif %}
+            <a class="btn btn-sm btn-light" href="{{ upcoming_trip_alert.ics_url }}"><i class="bi bi-calendar-plus me-1"></i>{% tr "Add to calendar" "ক্যালেন্ডারে যোগ" %}</a>
+            <a class="btn btn-sm btn-outline-light" href="{% url 'my_trips' %}#next-trip-alert">{% tr "Details" "বিস্তারিত" %}</a>
+        </div>
+    </div>
+    {% endif %}
     {% if messages %}
         {% for message in messages %}
             <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>

@@ -56,6 +56,8 @@
 <div class="guide-note"><i class="bi bi-exclamation-triangle"></i><span>{% pick guide.note_en guide.note_bn %}</span></div>
 {% endif %}
 
+{% if routes %}{% include "guides/_route_options.html" with route_to=guide %}{% endif %}
+
 <div class="row g-4">
     <div class="col-lg-8">
         <section class="g-panel">

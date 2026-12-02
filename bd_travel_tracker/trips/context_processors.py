@@ -30,4 +30,14 @@ def user_preferences(request):
         "active_language": language,
         "notification_unread_count": notification_unread_count,
         "google_login_enabled": google_login_enabled(),
+        "upcoming_trip_alert": _trip_alert(request),
     }
+
+
+def _trip_alert(request):
+    path = getattr(request, "path", "")
+    if not request.user.is_authenticated or path.startswith(("/api/", "/admin/")):
+        return None
+    from .reminders import upcoming_trip_alert
+
+    return upcoming_trip_alert(request.user)

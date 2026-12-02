@@ -18,6 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from django.conf import settings
+from .guide_data import GUIDES_BY_SLUG
 from .forms import (
     AlbumForm,
     AlbumItemForm,
@@ -1080,6 +1081,22 @@ def destination_detail(request, spot_id):
         ).values_list("spot_id", flat=True)
     )
 
+    from .guide_data import find_guide
+    from .guide_views import _origin_choices
+    from .route_options import RAIL_DISTRICTS, nearby_facilities, route_options
+
+    spot_guide = find_guide(spot.district.name)
+    candidates = []
+    if spot.latitude is not None and spot.longitude is not None:
+        lat, lng = float(spot.latitude), float(spot.longitude)
+        candidates = TourSpot.objects.filter(
+            latitude__range=(lat - 0.15, lat + 0.15), longitude__range=(lng - 0.16, lng + 0.16)
+        ).exclude(id=spot.id).values_list("name", "category", "latitude", "longitude")[:600]
+    route_from = GUIDES_BY_SLUG.get(request.GET.get("from", "")) or GUIDES_BY_SLUG["dhaka"]
+    routes = []
+    if spot_guide and spot_guide["slug"] != route_from["slug"]:
+        routes = route_options(route_from["slug"], spot_guide["slug"])
+
     context = {
         "destination": destination,
         "photo_posts": photo_posts,
@@ -1087,6 +1104,13 @@ def destination_detail(request, spot_id):
         "recent_trips": recent_trips,
         "community_posts": community_posts,
         "nearby_rows": [_build_destination_card_data(item, nearby_saved_ids) for item in nearby_spots],
+        "spot_guide": spot_guide,
+        "spot_has_train": bool(spot_guide and spot_guide["slug"] in RAIL_DISTRICTS),
+        "facilities": nearby_facilities(spot, candidates),
+        "routes": routes,
+        "route_from": route_from,
+        "route_origin_choices": _origin_choices(exclude=spot_guide["slug"] if spot_guide else ""),
+        "route_form_action": request.path,
         "detail_map_json": {
             "name": destination["name"],
             "latitude": destination["latitude"],
@@ -2997,7 +3021,11 @@ def dashboard(request):
 
 @login_required
 def my_trips(request):
-    reminder_form = TripReminderForm()
+    reminder_initial = {}
+    remind_guide = GUIDES_BY_SLUG.get(request.GET.get("remind", ""))
+    if remind_guide:
+        reminder_initial["title"] = f"Trip to {remind_guide['name_en']}"[:120]
+    reminder_form = TripReminderForm(initial=reminder_initial)
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -3048,6 +3076,11 @@ def my_trips(request):
         )
         upcoming_reminder_iso = reminder_dt.isoformat()
     upcoming_route_data = _build_next_trip_route_context(upcoming_reminder)
+    upcoming_guide = None
+    if upcoming_reminder:
+        from .reminders import reminder_guide
+
+        upcoming_guide = reminder_guide(upcoming_reminder)
 
     context = {
         "trips": trips,
@@ -3055,6 +3088,7 @@ def my_trips(request):
         "upcoming_reminder": upcoming_reminder,
         "upcoming_reminder_iso": upcoming_reminder_iso,
         "upcoming_route_data": upcoming_route_data,
+        "upcoming_guide": upcoming_guide,
         "google_maps_embed_api_key": settings.GOOGLE_MAPS_EMBED_API_KEY,
         "route_districts_json": list(
             District.objects.values("id", "name", "division_id").order_by("name")

@@ -91,6 +91,16 @@
                 {% endif %}
             </section>
 
+            {% if plan.first_leg_routes %}{% include "guides/_route_options.html" with routes=plan.first_leg_routes route_from=start route_to=plan.ordered.0 %}{% endif %}
+
+            {% if user.is_authenticated %}
+            <div class="g-notice mb-4">
+                <i class="bi bi-bell"></i>
+                <div class="flex-grow-1">{% tr "Going soon? Set a reminder and add it to your phone calendar so you don't miss the day." "শিগগিরই যাচ্ছেন? রিমাইন্ডার সেট করে ফোনের ক্যালেন্ডারে যোগ করুন, দিনটা মিস হবে না।" %}</div>
+                <a class="btn btn-primary btn-sm" href="{% url 'my_trips' %}?remind={{ plan.ordered.0.slug }}#next-trip-alert"><i class="bi bi-bell me-1"></i>{% tr "Set reminder" "রিমাইন্ডার দিন" %}</a>
+            </div>
+            {% endif %}
+
             <div class="section-head"><h2>{% tr "Day by day" "দিনভিত্তিক প্ল্যান" %}</h2></div>
             <ol class="plan-timeline">
                 {% for day in plan.days %}

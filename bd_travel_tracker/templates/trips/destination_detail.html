@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
-{% load static humanize %}
+{% load static humanize cholo_i18n %}
 
 {% block title %}{{ destination.name }} Travel Guide | Cholo Bd{% endblock %}
 {% block meta_description %}Explore {{ destination.name }}, nearby places, map details, and recent traveler activity on Cholo Bd.{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/destinations.css' %}">
+<link rel="stylesheet" href="{% static 'css/guides.css' %}">
 <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -47,6 +48,7 @@
                 <a href="{{ destination.trip_url }}" class="btn btn-primary">
                     <i class="bi bi-journal-plus me-2"></i>Add Trip
                 </a>
+                {% if spot_guide %}<a href="{% url 'my_trips' %}?remind={{ spot_guide.slug }}#next-trip-alert" class="btn btn-outline-primary"><i class="bi bi-bell me-2"></i>{% tr "Remind me" "রিমাইন্ডার দিন" %}</a>{% endif %}
                 {% if destination.is_saved %}
                 <a href="{% url 'saved_spots' %}" class="btn btn-outline-secondary">
                     <i class="bi bi-bookmark-heart-fill me-2"></i>Saved
@@ -66,6 +68,40 @@
         </div>
     </div>
 </section>
+
+<section class="g-panel mb-4" id="facilities">
+    <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-buildings"></i></span>{% tr "Facilities near this spot" "এই স্পটের আশেপাশের সুবিধা" %}</h2>
+    <div class="facility-pills mb-3">
+        <span class="facility-pill{% if not facilities.stay_count %} is-off{% endif %}"><i class="bi bi-house"></i>{% if facilities.stay_count %}{% num facilities.stay_count %} {% tr "places to stay within 15 km" "টি থাকার জায়গা ১৫ কিমির মধ্যে" %}{% else %}{% tr "No listed stays nearby" "কাছে তালিকাভুক্ত থাকার জায়গা নেই" %}{% endif %}</span>
+        {% if spot_guide %}
+        <span class="facility-pill"><i class="bi bi-bus-front"></i>{% tr "Bus to district town" "জেলা শহরে বাস" %}</span>
+        <span class="facility-pill{% if not spot_has_train %} is-off{% endif %}"><i class="bi bi-train-front"></i>{% tr "Train station in district" "জেলায় রেলস্টেশন" %}</span>
+        <span class="facility-pill{% if not spot_guide.has_launch %} is-off{% endif %}"><i class="bi bi-water"></i>{% tr "Launch service" "লঞ্চ সার্ভিস" %}</span>
+        <span class="facility-pill{% if not spot_guide.has_air %} is-off{% endif %}"><i class="bi bi-airplane"></i>{% tr "Airport in district" "জেলায় এয়ারপোর্ট" %}</span>
+        {% endif %}
+        <a class="facility-pill" href="tel:999"><i class="bi bi-telephone"></i>{% tr "Emergency 999" "জরুরি ৯৯৯" %}</a>
+    </div>
+    {% if facilities.has_location %}
+    <div class="facility-grid">
+        <div>
+            <h3 class="h6">{% tr "Closest places to stay" "সবচেয়ে কাছের থাকার জায়গা" %}</h3>
+            <ul class="facility-list">
+                {% for row in facilities.stays %}<li><span>{{ row.name }}</span><span>{% num row.km %} {% tr "km" "কিমি" %}</span></li>{% empty %}<li><span class="text-muted">{% tr "None listed yet" "এখনো তালিকায় নেই" %}</span></li>{% endfor %}
+            </ul>
+        </div>
+        <div>
+            <h3 class="h6">{% tr "Also nearby" "কাছাকাছি আরও" %}</h3>
+            <ul class="facility-list">
+                {% for row in facilities.attractions %}<li><span>{{ row.name }}</span><span>{% num row.km %} {% tr "km" "কিমি" %}</span></li>{% empty %}<li><span class="text-muted">{% tr "None listed yet" "এখনো তালিকায় নেই" %}</span></li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% else %}
+    <p class="small text-muted mb-0">{% tr "This spot has no map location yet, so nearby places can't be listed." "এই স্পটের ম্যাপ লোকেশন নেই, তাই আশেপাশের জায়গা দেখানো যাচ্ছে না।" %}</p>
+    {% endif %}
+</section>
+
+{% if routes %}{% include "guides/_route_options.html" with route_to=spot_guide %}{% endif %}
 
 <section class="row g-4">
     <div class="col-12 col-xl-8">
