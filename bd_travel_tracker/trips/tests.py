@@ -2439,7 +2439,7 @@ class EasyLoginTests(TestCase):
 
     def test_visitor_navbar_shows_login_button(self):
         response = self.client.get(reverse("districts"))
-        self.assertContains(response, "nav-login-btn")
+        self.assertContains(response, "account-dropdown")
         self.assertContains(response, f'{reverse("login")}?next=')
 
     def test_login_with_email_case_insensitive(self):
