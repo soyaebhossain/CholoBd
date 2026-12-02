@@ -2808,3 +2808,69 @@ html[lang="bn"] body {
 .app-main.p-0 + .site-footer {
     margin-top: 0;
 }
+
+/* Layered Bangladesh scenery behind every page (decorative, low opacity) */
+.scenery {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 0;
+    height: min(42vh, 420px);
+    overflow: hidden;
+    opacity: 0.2;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+}
+
+.scenery-layer {
+    position: absolute;
+    bottom: -12px;
+    left: -40px;
+    width: calc(100% + 80px);
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+    will-change: transform;
+}
+
+body.theme-dark .scenery,
+body.theme-night .scenery {
+    opacity: 0.08;
+}
+
+.app-main,
+.site-footer {
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 575.98px) {
+    .scenery {
+        height: 30vh;
+        opacity: 0.16;
+    }
+}
+
+@media print {
+    .scenery {
+        display: none;
+    }
+}
+
+/* Let the scenery show softly through cards (light theme) */
+body.theme-light .g-panel,
+body.theme-light .district-card,
+body.theme-light .fact-tile,
+body.theme-light .summary-tile:not(.is-primary),
+body.theme-light .plan-step-card,
+body.theme-light .tool-card,
+body.theme-light .how-step,
+body.theme-light .division-tile,
+body.theme-light .idea-card,
+body.theme-light .auth-card {
+    background: rgba(255, 255, 255, 0.84);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}

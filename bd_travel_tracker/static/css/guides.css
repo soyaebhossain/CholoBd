@@ -986,3 +986,19 @@ body.theme-night .style-toggle {
         height: 108px;
     }
 }
+
+/* Hill silhouettes inside the green banners for depth */
+.guide-hero::before {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 75%;
+    content: "";
+    background:
+        url("../images/scenery/mid.svg") center bottom / cover no-repeat,
+        url("../images/scenery/far.svg") center bottom / cover no-repeat;
+    filter: brightness(0) invert(1);
+    opacity: 0.08;
+    pointer-events: none;
+}
