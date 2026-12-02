@@ -517,6 +517,23 @@ class TravelLoginView(LoginView):
         return super().form_invalid(form)
 
 
+def _home_divisions():
+    from .guide_data import DISTRICT_GUIDES, DIVISIONS
+
+    rows = []
+    for name_en in sorted(DIVISIONS):
+        guides = [guide for guide in DISTRICT_GUIDES if guide["division_en"] == name_en]
+        rows.append(
+            {
+                "name_en": name_en,
+                "name_bn": DIVISIONS[name_en],
+                "count": len(guides),
+                "highlights": guides[:3],
+            }
+        )
+    return rows
+
+
 def home(request):
     try:
         trip_summary = Trip.objects.aggregate(
@@ -589,6 +606,7 @@ def home(request):
         "upazila_count": upazila_count,
         "all_districts": all_districts,
         "current_year": timezone.now().year,
+        "home_divisions": _home_divisions(),
         "expense_breakdown": {
             "Transport": float(trip_summary["transport_total"] or 0),
             "Food": float(trip_summary["food_total"] or 0),

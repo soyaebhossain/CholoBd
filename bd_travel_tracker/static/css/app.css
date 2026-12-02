@@ -2628,3 +2628,12 @@ body.theme-night .app-navbar .nav-link.active {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* Bangla typography when the Bangla interface is active */
+html[lang="bn"] body {
+    font-family: "Hind Siliguri", "Manrope", sans-serif;
+}
+
+.lang-toggle {
+    font-weight: 700;
+}

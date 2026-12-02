@@ -164,7 +164,7 @@ class ProfileCompletionRequiredMiddleware:
             reverse("logout"),
         }
 
-        if path in allowed_paths:
+        if path in allowed_paths or path.startswith("/language/"):
             return self.get_response(request)
 
         try:

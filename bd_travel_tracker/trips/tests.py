@@ -2037,3 +2037,131 @@ class ProfessionalPlatformTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertContains(response, "That page could not be found", status_code=404)
         self.assertContains(response, "Cholo Bd", status_code=404)
+
+
+class TravelGuideTests(TestCase):
+    def setUp(self):
+        from .models import District, Division, TourSpot, Upazila
+
+        division = Division.objects.create(name="সিলেট")
+        self.district = District.objects.create(division=division, name="সিলেট")
+        upazila = Upazila.objects.create(district=self.district, name="গোয়াইনঘাট")
+        self.spot = TourSpot.objects.create(upazila=upazila, name="রাতারগুল")
+        self.user = User.objects.create_user(username="guide_user", password="pass-12345-guide", email="g@example.com")
+        profile = self.user.profile
+        profile.full_name = "Guide User"
+        profile.phone = "01700000000"
+        profile.save()
+
+    def _log_trip(self):
+        from .models import Trip
+
+        Trip.objects.create(
+            user=self.user,
+            division=self.district.division,
+            district=self.district,
+            upazila=self.spot.upazila,
+            spot=self.spot,
+            from_date=timezone.now().date(),
+            transport_cost=Decimal("1000"),
+        )
+
+    def test_all_64_districts_have_guides(self):
+        from .guide_data import DISTRICT_GUIDES, find_guide
+
+        self.assertEqual(len(DISTRICT_GUIDES), 64)
+        self.assertEqual(len({guide["slug"] for guide in DISTRICT_GUIDES}), 64)
+        self.assertEqual(find_guide("সিলেট")["slug"], "sylhet")
+        self.assertEqual(find_guide("Chittagong")["slug"], "chattogram")
+        self.assertEqual(find_guide("নেত্রকোনা")["slug"], "netrokona")
+        self.assertIsNone(find_guide("Atlantis"))
+
+    def test_district_pages_are_public(self):
+        response = self.client.get(reverse("districts"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("district_detail", args=["sylhet"]))
+
+        response = self.client.get(reverse("district_detail", args=["sylhet"]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "রাতারগুল")
+
+        self.assertEqual(self.client.get(reverse("district_detail", args=["atlantis"])).status_code, 404)
+
+    def test_district_search_and_division_filter(self):
+        response = self.client.get(reverse("districts"), {"division": "Sylhet"})
+        self.assertEqual(response.context["total_shown"], 4)
+        response = self.client.get(reverse("districts"), {"q": "rasmalai"})
+        self.assertEqual(response.context["total_shown"], 1)
+
+    def test_my_bangladesh_counts_visited_districts(self):
+        self._log_trip()
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.get(reverse("my_bangladesh"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["visited_count"], 1)
+        self.assertEqual(response.context["divisions_touched"], 1)
+        visited = [point["slug"] for point in response.context["map_points"] if point["visited"]]
+        self.assertEqual(visited, ["sylhet"])
+
+    def test_my_bangladesh_for_anonymous_visitor(self):
+        response = self.client.get(reverse("my_bangladesh"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["visited_count"], 0)
+
+    def test_trip_planner_builds_plan_and_budget(self):
+        response = self.client.get(
+            reverse("trip_planner"),
+            {"to": ["sylhet", "moulvibazar"], "days": 3, "travelers": 2, "style": "budget"},
+        )
+        self.assertEqual(response.status_code, 200)
+        plan = response.context["plan"]
+        self.assertEqual(len(plan["days"]), 3)
+        self.assertEqual(plan["budget"]["nights"], 2)
+        self.assertGreater(plan["budget"]["per_person"], 0)
+        self.assertEqual(plan["budget"]["group_total"], plan["budget"]["per_person"] * 2)
+        self.assertIsNotNone(plan["days"][-1]["return_leg"])
+
+    def test_trip_planner_trims_when_days_are_short(self):
+        response = self.client.get(
+            reverse("trip_planner"),
+            {"to": ["sylhet", "coxs-bazar", "bandarban"], "days": 1, "travelers": "abc", "style": "lavish"},
+        )
+        plan = response.context["plan"]
+        self.assertEqual(len(plan["ordered"]), 1)
+        self.assertTrue(plan["warnings"])
+        self.assertEqual(response.context["travelers"], 2)
+        self.assertEqual(response.context["style_key"], "standard")
+
+    def test_trip_planner_without_destinations(self):
+        response = self.client.get(reverse("trip_planner"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["plan"])
+
+    def test_language_switch_for_visitor_and_user(self):
+        response = self.client.post(reverse("set_language", args=["bn"]), {"next": reverse("districts")})
+        self.assertRedirects(response, reverse("districts"))
+        response = self.client.get(reverse("district_detail", args=["sylhet"]))
+        self.assertContains(response, "কখন যাবেন")
+        self.assertContains(response, '<html lang="bn">')
+
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        self.client.post(reverse("set_language", args=["en"]))
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.preferred_language, "en")
+
+    def test_language_switch_rejects_bad_input(self):
+        self.assertEqual(self.client.post(reverse("set_language", args=["fr"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("set_language", args=["bn"])).status_code, 405)
+        response = self.client.post(reverse("set_language", args=["bn"]), {"next": "https://evil.example/"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+    def test_home_shows_new_tools(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("trip_planner"))
+        self.assertContains(response, reverse("my_bangladesh"))
+        self.assertEqual(len(response.context["home_divisions"]), 8)
+
+    def test_sitemap_lists_district_guides(self):
+        response = self.client.get("/sitemap.xml")
+        self.assertContains(response, reverse("district_detail", args=["coxs-bazar"]))

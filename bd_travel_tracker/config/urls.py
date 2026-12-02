@@ -5,12 +5,13 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from trips.health import healthz, readyz
 from trips import public_views
-from trips.sitemaps import DestinationSitemap, StaticViewSitemap
+from trips.sitemaps import DestinationSitemap, DistrictGuideSitemap, StaticViewSitemap
 from trips.views import TravelLoginView
 
 
 sitemaps = {
     "destinations": DestinationSitemap,
+    "districts": DistrictGuideSitemap,
     "static": StaticViewSitemap,
 }
 

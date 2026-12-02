@@ -1,0 +1,244 @@
+/* District guides, visited map and trip planner */
+.guide-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+}
+
+.guide-toolbar .form-control,
+.guide-toolbar .form-select {
+    max-width: 280px;
+}
+
+.division-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.division-chip {
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: var(--app-surface);
+    color: var(--app-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.division-chip:hover,
+.division-chip.active {
+    border-color: var(--app-primary);
+    background: var(--app-primary);
+    color: #ffffff;
+}
+
+.division-block + .division-block {
+    margin-top: 2rem;
+}
+
+.division-block h2 {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.district-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.9rem;
+}
+
+.district-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-md);
+    background: var(--app-surface);
+    color: var(--app-text);
+    text-decoration: none;
+    box-shadow: var(--app-shadow-sm);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.district-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--app-accent);
+    box-shadow: var(--app-shadow-md);
+    color: var(--app-text);
+}
+
+.district-card .district-name {
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.district-card .district-sub {
+    color: var(--app-muted);
+    font-size: 0.85rem;
+}
+
+.district-card .visited-badge {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+}
+
+.guide-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.9rem;
+}
+
+.guide-fact {
+    padding: 1rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-md);
+    background: var(--app-surface);
+}
+
+.guide-fact .fact-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--app-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.guide-fact .fact-value {
+    font-weight: 700;
+}
+
+.guide-note {
+    padding: 0.85rem 1rem;
+    border-left: 4px solid #d99a2b;
+    border-radius: var(--app-radius-sm);
+    background: rgba(217, 154, 43, 0.1);
+}
+
+.spot-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.spot-chip {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: var(--app-surface);
+    font-size: 0.9rem;
+}
+
+.progress-ring-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.progress-big {
+    font-size: clamp(2.2rem, 6vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--app-primary);
+}
+
+#visitedMap {
+    height: 560px;
+    border-radius: var(--app-radius-md);
+    border: 1px solid var(--app-border);
+}
+
+.map-legend {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.9rem;
+}
+
+.map-legend .dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 0.35rem;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+.planner-day {
+    position: relative;
+    padding: 1rem 1.1rem 1rem 3.4rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-md);
+    background: var(--app-surface);
+}
+
+.planner-day + .planner-day {
+    margin-top: 0.8rem;
+}
+
+.planner-day .day-badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: var(--app-primary);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.85rem;
+}
+
+.budget-table td:last-child,
+.budget-table th:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.district-picker {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-sm);
+    background: var(--app-surface);
+}
+
+.lang-switch {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+}
+
+@media (max-width: 575.98px) {
+    #visitedMap {
+        height: 420px;
+    }
+
+    .guide-toolbar .form-control,
+    .guide-toolbar .form-select {
+        max-width: none;
+    }
+}
+
+.btn-check:checked + .btn-outline-primary,
+.btn-check:active + .btn-outline-primary {
+    border-color: var(--app-primary);
+    background-color: var(--app-primary);
+    color: #ffffff;
+}
+
+.btn-outline-primary {
+    border-color: var(--app-primary);
+    color: var(--app-primary);
+}

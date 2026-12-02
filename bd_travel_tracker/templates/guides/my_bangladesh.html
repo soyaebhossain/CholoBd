@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static cholo_i18n %}
+
+{% block title %}{% tr "My Bangladesh map" "আমার বাংলাদেশ ম্যাপ" %} | Cholo Bd{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link href="{% static 'css/guides.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<section class="app-page-header mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-map me-2"></i>{% tr "My Bangladesh" "আমার বাংলাদেশ" %}</h1>
+            <p class="text-muted mb-0">{% tr "Every district you log a trip to lights up on the map." "যে জেলায় ট্রিপ লগ করবেন, ম্যাপে সেটি রঙিন হয়ে যাবে।" %}</p>
+        </div>
+        <div class="progress-ring-wrap">
+            <div>
+                <div class="progress-big">{% num visited_count %}<span class="fs-5 text-muted">/{% num total_districts %}</span></div>
+                <div class="small text-muted">{% tr "districts" "জেলা" %} · {% num divisions_touched %}/{% num total_divisions %} {% tr "divisions" "বিভাগ" %}</div>
+            </div>
+            {% if user.is_authenticated %}
+            <button type="button" class="btn btn-outline-primary" id="shareProgress"
+                data-share-text="{% tr 'I have explored' 'আমি ঘুরেছি' %} {{ visited_count }}/{{ total_districts }} {% tr 'districts of Bangladesh on Cholo Bd!' 'বাংলাদেশের জেলা, Cholo Bd তে!' %}">
+                <i class="bi bi-share me-1"></i>{% tr "Share" "শেয়ার" %}
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+{% if not user.is_authenticated %}
+<div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-person-check me-2"></i>{% tr "Log in and add your trips to fill in your own map." "লগইন করে ট্রিপ যোগ করুন, আপনার নিজের ম্যাপ ভরে উঠবে।" %}</span>
+    <a class="btn btn-primary btn-sm" href="{% url 'login' %}?next={{ request.path|urlencode }}">{% tr "Login / Sign up" "লগইন / সাইন আপ" %}</a>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card p-2">
+            <div id="visitedMap" role="img" aria-label="{% tr 'Map of Bangladesh districts you have visited' 'আপনার ঘোরা জেলাগুলোর ম্যাপ' %}"></div>
+            <div class="map-legend px-2 pt-2">
+                <span><span class="dot" style="background:#1f8a4c"></span>{% tr "Visited" "ঘুরেছি" %}</span>
+                <span><span class="dot" style="background:#b8c4bc"></span>{% tr "Not yet" "এখনো না" %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h2 class="h6 mb-3"><i class="bi bi-bar-chart-steps me-2"></i>{% tr "Progress by division" "বিভাগ অনুযায়ী অগ্রগতি" %}</h2>
+            {% for row in division_progress %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small fw-semibold">
+                    <a href="{% url 'districts' %}?division={{ row.name_en }}" class="text-decoration-none">{% pick row.name_en row.name_bn %}</a>
+                    <span>{% num row.visited %}/{% num row.total %}</span>
+                </div>
+                <div class="progress" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100" style="height: 8px;">
+                    <div class="progress-bar bg-success" style="width: {{ row.percent }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+            <a class="btn btn-primary w-100 mt-2" href="{% url 'districts' %}"><i class="bi bi-signpost-split me-1"></i>{% tr "Find your next district" "পরের জেলা খুঁজুন" %}</a>
+        </div>
+    </div>
+</div>
+
+{{ map_points|json_script:"visited-map-data" }}
+<span id="visited-map-lang" data-lang="{{ active_language }}" hidden></span>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{% static 'js/my-bangladesh.js' %}" defer></script>
+{% endblock %}

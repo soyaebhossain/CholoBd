@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load static humanize cholo_i18n %}
+
+{% block title %}{% tr "Trip planner" "ট্রিপ প্ল্যানার" %} | Cholo Bd{% endblock %}
+{% block meta_description %}{% tr "Plan a Bangladesh trip day by day with travel times and a per-person budget estimate." "দিন ধরে ধরে বাংলাদেশ ভ্রমণের পরিকল্পনা, যাত্রার সময় ও জনপ্রতি বাজেটসহ।" %}{% endblock %}
+
+{% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<section class="app-page-header mb-4">
+    <h1 class="h3 mb-1"><i class="bi bi-calendar2-week me-2"></i>{% tr "Trip planner" "ট্রিপ প্ল্যানার" %}</h1>
+    <p class="text-muted mb-0">{% tr "Choose where you start, where you want to go and for how long. You get a day-by-day plan and a budget per person." "কোথা থেকে শুরু, কোথায় যাবেন আর কত দিন, বেছে নিন। দিনভিত্তিক প্ল্যান আর জনপ্রতি বাজেট পেয়ে যাবেন।" %}</p>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <form method="get" class="card p-3" id="plannerForm">
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="plannerFrom">{% tr "Starting from" "যাত্রা শুরু" %}</label>
+                <select class="form-select" id="plannerFrom" name="from">
+                    {% for guide in all_guides %}
+                    <option value="{{ guide.slug }}"{% if guide.slug == start.slug %} selected{% endif %}>{% pick guide.name_en guide.name_bn %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <fieldset class="mb-3">
+                <legend class="form-label fw-semibold fs-6">{% tr "Districts to visit" "যে জেলাগুলো ঘুরবেন" %} <span class="text-muted small">({% tr "up to" "সর্বোচ্চ" %} {% num max_destinations %})</span></legend>
+                <input type="search" class="form-control form-control-sm mb-2" id="districtFilter" placeholder="{% tr 'Filter districts' 'জেলা খুঁজুন' %}" aria-label="{% tr 'Filter districts' 'জেলা খুঁজুন' %}">
+                <div class="district-picker" id="districtPicker">
+                    {% for guide in all_guides %}
+                    <div class="form-check" data-name="{{ guide.name_en|lower }} {{ guide.name_bn }}">
+                        <input class="form-check-input" type="checkbox" name="to" value="{{ guide.slug }}" id="to-{{ guide.slug }}"{% if guide.slug in selected_slugs %} checked{% endif %}>
+                        <label class="form-check-label" for="to-{{ guide.slug }}">{% pick guide.name_en guide.name_bn %}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label fw-semibold" for="plannerDays">{% tr "Days" "দিন" %}</label>
+                    <input class="form-control" type="number" min="1" max="{{ max_days }}" id="plannerDays" name="days" value="{{ days }}">
+                </div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold" for="plannerTravelers">{% tr "Travelers" "ভ্রমণকারী" %}</label>
+                    <input class="form-control" type="number" min="1" max="{{ max_travelers }}" id="plannerTravelers" name="travelers" value="{{ travelers }}">
+                </div>
+            </div>
+            <div class="mb-3">
+                <span class="form-label fw-semibold d-block">{% tr "Travel style" "ভ্রমণের ধরন" %}</span>
+                <div class="btn-group w-100" role="group">
+                    {% for key, style in styles.items %}
+                    <input type="radio" class="btn-check" name="style" id="style-{{ key }}" value="{{ key }}"{% if key == style_key %} checked{% endif %}>
+                    <label class="btn btn-outline-primary btn-sm" for="style-{{ key }}">{% pick style.label_en style.label_bn %}</label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-magic me-1"></i>{% tr "Make my plan" "প্ল্যান তৈরি করুন" %}</button>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        {% if plan %}
+            {% for warning in plan.warnings %}
+            <div class="alert alert-warning py-2"><i class="bi bi-exclamation-circle me-1"></i>{% pick warning.0 warning.1 %}</div>
+            {% endfor %}
+
+            <section class="card p-3 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h2 class="h5 mb-0"><i class="bi bi-wallet2 me-2"></i>{% tr "Estimated budget" "আনুমানিক বাজেট" %}</h2>
+                    <span class="fs-4 fw-bold text-success">Tk {{ plan.budget.per_person|intcomma }} <span class="fs-6 text-muted fw-normal">/ {% tr "person" "জন" %}</span></span>
+                </div>
+                <table class="table table-sm budget-table mb-2">
+                    <tbody>
+                        <tr><td><i class="bi bi-bus-front me-1"></i>{% tr "Intercity transport" "যাতায়াত (আন্তঃজেলা)" %} <span class="text-muted small">(~{% num plan.budget.total_road_km %} {% tr "km" "কিমি" %})</span></td><td>Tk {{ plan.budget.transport|intcomma }}</td></tr>
+                        <tr><td><i class="bi bi-building me-1"></i>{% tr "Hotel" "হোটেল" %} <span class="text-muted small">({% num plan.budget.nights %} {% tr "nights" "রাত" %}, {% num plan.budget.rooms %} {% tr "room(s)" "রুম" %})</span></td><td>Tk {{ plan.budget.hotel|intcomma }}</td></tr>
+                        <tr><td><i class="bi bi-cup-hot me-1"></i>{% tr "Food" "খাবার" %}</td><td>Tk {{ plan.budget.food|intcomma }}</td></tr>
+                        <tr><td><i class="bi bi-ticket-perforated me-1"></i>{% tr "Local transport and tickets" "স্থানীয় যাতায়াত ও টিকিট" %}</td><td>Tk {{ plan.budget.local|intcomma }}</td></tr>
+                        <tr class="fw-bold"><td>{% tr "Group total" "দলের মোট" %} ({% num travelers %} {% tr "people" "জন" %})</td><td>Tk {{ plan.budget.group_total|intcomma }}</td></tr>
+                    </tbody>
+                </table>
+                {% if community %}
+                <p class="small text-muted mb-0"><i class="bi bi-people me-1"></i>{% tr "Real trips logged on Cholo Bd:" "Cholo Bd তে লগ করা আসল ট্রিপ:" %}
+                    {% for row in community %}{% pick row.guide.name_en row.guide.name_bn %} Tk {{ row.avg_cost|intcomma }} {% tr "avg" "গড়" %} ({% num row.trips %}){% if not forloop.last %} · {% endif %}{% endfor %}
+                </p>
+                {% endif %}
+            </section>
+
+            <section>
+                <h2 class="h5 mb-3"><i class="bi bi-list-ol me-2"></i>{% tr "Day by day" "দিনভিত্তিক প্ল্যান" %}</h2>
+                {% for day in plan.days %}
+                <article class="planner-day">
+                    <span class="day-badge">{% num day.number %}</span>
+                    <h3 class="h6 mb-2"><a href="{% url 'district_detail' day.guide.slug %}" class="text-decoration-none">{% pick day.guide.name_en day.guide.name_bn %}</a></h3>
+                    {% if day.travel %}
+                    <p class="small mb-2"><i class="bi bi-signpost-2 me-1 text-success"></i>{% pick day.travel.from.name_en day.travel.from.name_bn %} → {% pick day.travel.to.name_en day.travel.to.name_bn %}: ~{% num day.travel.road_km %} {% tr "km" "কিমি" %}, {% tr "about" "প্রায়" %} {% num day.travel.hours %} {% tr "hours" "ঘণ্টা" %}</p>
+                    {% endif %}
+                    {% if day.spots %}
+                    <ul class="mb-0 small">
+                        {% for spot in day.spots %}<li>{{ spot.name }}</li>{% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="small text-muted mb-0">{% tr "Free time to explore the town, local food and markets." "শহর, স্থানীয় খাবার আর বাজার ঘুরে দেখার সময়।" %}</p>
+                    {% endif %}
+                    {% if day.return_leg %}
+                    <p class="small mt-2 mb-0"><i class="bi bi-house me-1 text-success"></i>{% tr "Return to" "ফেরা" %} {% pick day.return_leg.to.name_en day.return_leg.to.name_bn %}: ~{% num day.return_leg.road_km %} {% tr "km" "কিমি" %}, {% tr "about" "প্রায়" %} {% num day.return_leg.hours %} {% tr "hours" "ঘণ্টা" %}</p>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </section>
+            <p class="text-muted small mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>{% tr "Costs and travel times are rough estimates from road distance. Check current fares and schedules before you go." "খরচ ও সময় সড়ক দূরত্ব থেকে আনুমানিক হিসাব। যাওয়ার আগে বর্তমান ভাড়া ও সময়সূচি যাচাই করুন।" %}</p>
+        {% else %}
+            <div class="card p-4 text-center">
+                <i class="bi bi-map display-5 text-success mb-2"></i>
+                <h2 class="h5">{% tr "Pick at least one district to get started" "শুরু করতে অন্তত একটি জেলা বেছে নিন" %}</h2>
+                <p class="text-muted mb-3">{% tr "Popular ideas:" "জনপ্রিয় আইডিয়া:" %}</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a class="division-chip" href="?to=coxs-bazar&days=3">{% tr "Cox's Bazar, 3 days" "কক্সবাজার, ৩ দিন" %}</a>
+                    <a class="division-chip" href="?to=sylhet&to=moulvibazar&days=3">{% tr "Sylhet + Sreemangal, 3 days" "সিলেট + শ্রীমঙ্গল, ৩ দিন" %}</a>
+                    <a class="division-chip" href="?to=bandarban&to=rangamati&days=4">{% tr "Hill tracts, 4 days" "পাহাড়, ৪ দিন" %}</a>
+                    <a class="division-chip" href="?to=khulna&to=bagerhat&days=3">{% tr "Sundarbans side, 3 days" "সুন্দরবন এলাকা, ৩ দিন" %}</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const filter = document.getElementById("districtFilter");
+        const picker = document.getElementById("districtPicker");
+        const maxPick = {{ max_destinations }};
+        if (filter && picker) {
+            filter.addEventListener("input", function () {
+                const term = filter.value.trim().toLowerCase();
+                picker.querySelectorAll(".form-check").forEach(function (row) {
+                    row.hidden = term && !row.dataset.name.includes(term);
+                });
+            });
+            picker.addEventListener("change", function () {
+                const boxes = picker.querySelectorAll("input[type=checkbox]");
+                const checked = picker.querySelectorAll("input[type=checkbox]:checked").length;
+                boxes.forEach(function (box) {
+                    box.disabled = !box.checked && checked >= maxPick;
+                });
+            });
+            picker.dispatchEvent(new Event("change"));
+        }
+    })();
+</script>
+{% endblock %}

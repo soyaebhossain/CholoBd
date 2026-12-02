@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import public_views, views
+from . import guide_views, public_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -11,6 +11,11 @@ urlpatterns = [
     path("terms/", public_views.terms, name="terms"),
     path("offline/", public_views.offline, name="offline"),
     path("account-entry/", views.account_entry, name="account_entry"),
+    path("districts/", guide_views.districts, name="districts"),
+    path("districts/<slug:slug>/", guide_views.district_detail, name="district_detail"),
+    path("my-bangladesh/", guide_views.my_bangladesh, name="my_bangladesh"),
+    path("trip-planner/", guide_views.trip_planner, name="trip_planner"),
+    path("language/<str:code>/", guide_views.set_language, name="set_language"),
     path("destinations/", views.destinations, name="destinations"),
     path("destinations/<int:spot_id>/", views.destination_detail, name="destination_detail"),
     path("community/join/", views.community_join, name="community_join"),
