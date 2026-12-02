@@ -1,5 +1,16 @@
-﻿(function () {
+(function () {
     const config = window.communityConfig || {};
+    const isBangla = config.lang === 'bn';
+    const BN = {
+        'Like': 'লাইক', 'Love': 'ভালোবাসা', 'Care': 'পাশে আছি', 'Wow': 'অসাধারণ', 'Helpful': 'কাজের',
+        'Copied': 'কপি হয়েছে', 'Share': 'শেয়ার', 'Copy this link:': 'লিংকটি কপি করুন:',
+        'Loading profile...': 'প্রোফাইল লোড হচ্ছে…', 'Could not load profile.': 'প্রোফাইল লোড করা যায়নি।',
+        'Following': 'ফলো করছেন', 'Follow': 'ফলো করুন', 'Message': 'মেসেজ', 'Message Locked': 'মেসেজ বন্ধ',
+        'No unread notifications.': 'নতুন কোনো নোটিফিকেশন নেই।',
+    };
+    function t(text) {
+        return isBangla && BN[text] ? BN[text] : text;
+    }
 
     function getCsrfToken() {
         const name = 'csrftoken=';
@@ -126,12 +137,26 @@
             'Thanks, saving this for later.',
         ];
 
+        if (isBangla) {
+            const where = location ? `${location} এ ` : '';
+            const bnGeneric = ['ধন্যবাদ শেয়ার করার জন্য! 😊', 'অসাধারণ লাগছে 😍', 'খুব কাজের তথ্য, ধন্যবাদ।', 'সেভ করে রাখলাম।'];
+            const bnHelp = [`${where}বাজেট কেমন লাগবে?`, `${where}যাওয়ার সবচেয়ে ভালো রুট কোনটা?`, 'আরেকটু বিস্তারিত বলবেন?', 'কোন সময় যাওয়া সবচেয়ে ভালো?'];
+            const bnPlan = ['আমিও যেতে চাই, গ্রুপে যোগ দেওয়া যাবে?', 'থাকার জন্য কোন হোটেল ভালো?', 'কয় দিন লাগবে?', 'যাতায়াতের সময়টা জানাবেন?'];
+            let bnPool = bnGeneric;
+            if (['help', 'travel_question'].includes(postType)) {
+                bnPool = [...bnHelp, ...bnGeneric];
+            } else if (['trip_plan', 'trip_planning', 'transport_advice', 'budget_travel', 'travel_buddy'].includes(postType)) {
+                bnPool = [...bnPlan, ...bnGeneric];
+            }
+            return Array.from(new Set(bnPool));
+        }
+
         let pool = generic;
         if (['help', 'travel_question'].includes(postType)) {
             pool = [...help, ...generic];
         } else if (['travel_experience', 'photo_story'].includes(postType)) {
             pool = [...experience, ...generic];
-        } else if (['trip_plan', 'trip_planning', 'transport_advice', 'budget_travel'].includes(postType)) {
+        } else if (['trip_plan', 'trip_planning', 'transport_advice', 'budget_travel', 'travel_buddy'].includes(postType)) {
             pool = [...planning, ...generic];
         }
 
@@ -298,7 +323,7 @@
             countNode.textContent = String(payload.like_count ?? 0);
         }
         if (labelNode) {
-            labelNode.textContent = payload.reaction_label || 'Like';
+            labelNode.textContent = t(payload.reaction_label || 'Like');
         }
         if (symbolNode) {
             symbolNode.textContent = payload.reaction_emoji || '👍';
@@ -512,14 +537,14 @@
                 await navigator.clipboard.writeText(url);
                 button.classList.remove('btn-outline-secondary');
                 button.classList.add('btn-success');
-                button.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+                button.innerHTML = `<i class="bi bi-check2 me-1"></i>${t('Copied')}`;
                 setTimeout(() => {
                     button.classList.remove('btn-success');
                     button.classList.add('btn-outline-secondary');
-                    button.innerHTML = '<i class="bi bi-share me-1"></i>Share';
+                    button.innerHTML = `<i class="bi bi-share me-1"></i>${t('Share')}`;
                 }, 1200);
             } catch (error) {
-                window.prompt('Copy this link:', url);
+                window.prompt(t('Copy this link:'), url);
             }
         });
     });
@@ -588,7 +613,7 @@
             if (!userId || !profileModal || !modalBody) {
                 return;
             }
-            modalBody.innerHTML = '<div class="text-center text-muted">Loading profile...</div>';
+            modalBody.innerHTML = `<div class="text-center text-muted">${t('Loading profile...')}</div>`;
             profileModal.show();
 
             const url = buildUrl(config.profileUrlTemplate, userId);
@@ -596,7 +621,7 @@
                 headers: {'X-Requested-With': 'XMLHttpRequest'},
             });
             if (!response.ok) {
-                let message = 'Could not load profile.';
+                let message = t('Could not load profile.');
                 try {
                     const payload = await response.json();
                     if (payload && payload.detail) {
@@ -619,14 +644,14 @@
             const followButtonHtml = profile.can_follow
                 ? `<button type="button" class="btn ${profile.is_following ? 'btn-outline-secondary' : 'btn-primary'}" data-follow-url="${followUrl}">
                         <i class="bi ${profile.is_following ? 'bi-person-dash' : 'bi-person-plus'} me-1"></i>
-                        <span>${profile.is_following ? 'Following' : 'Follow'}</span>
+                        <span>${profile.is_following ? t('Following') : t('Follow')}</span>
                    </button>`
                 : '';
             const messageButtonHtml = profile.is_self
                 ? ''
                 : (profile.can_message
-                    ? `<a href="${profile.message_url}" class="btn btn-outline-primary"><i class="bi bi-chat-dots me-1"></i>Message</a>`
-                    : '<button type="button" class="btn btn-outline-secondary" disabled><i class="bi bi-chat-dots me-1"></i>Message Locked</button>');
+                    ? `<a href="${profile.message_url}" class="btn btn-outline-primary"><i class="bi bi-chat-dots me-1"></i>${t('Message')}</a>`
+                    : `<button type="button" class="btn btn-outline-secondary" disabled><i class="bi bi-chat-dots me-1"></i>${t('Message Locked')}</button>`);
 
             modalBody.innerHTML = `
                 <div class="text-center">
@@ -673,7 +698,7 @@
                     followButton.classList.toggle('btn-primary', !isFollowing);
                     followButton.classList.toggle('btn-outline-secondary', isFollowing);
                     if (label) {
-                        label.textContent = isFollowing ? 'Following' : 'Follow';
+                        label.textContent = isFollowing ? t('Following') : t('Follow');
                     }
                     if (icon) {
                         icon.className = `bi ${isFollowing ? 'bi-person-dash' : 'bi-person-plus'} me-1`;
@@ -701,8 +726,76 @@
             }
             const list = document.getElementById('notificationList');
             if (list) {
-                list.innerHTML = '<p class="small text-muted mb-0">No unread notifications.</p>';
+                list.innerHTML = `<p class="small text-muted mb-0">${t('No unread notifications.')}</p>`;
             }
         });
     }
+    // Travel buddy fields show only for the "Travel Buddy" topic.
+    const typeSelect = document.querySelector('[data-post-type-select]');
+    const buddyFields = document.querySelector('[data-buddy-fields]');
+    const routeDetails = document.querySelector('[data-route-details]');
+    if (typeSelect && buddyFields) {
+        const syncBuddy = () => {
+            const isBuddy = typeSelect.value === 'travel_buddy';
+            buddyFields.hidden = !isBuddy;
+            if (isBuddy && routeDetails) {
+                routeDetails.open = true;
+            }
+        };
+        typeSelect.addEventListener('change', syncBuddy);
+        syncBuddy();
+    }
+
+    if (config.autoOpenComposer && composerModal) {
+        composerModal.show();
+    }
+
+    // Report modal: one form, its action set from the clicked button.
+    const reportModalElement = document.getElementById('communityReportModal');
+    const reportForm = document.querySelector('[data-report-form]');
+    if (reportModalElement && reportForm && typeof bootstrap !== 'undefined') {
+        const reportModal = bootstrap.Modal.getOrCreateInstance(reportModalElement);
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('.js-report-btn');
+            if (!button) {
+                return;
+            }
+            event.preventDefault();
+            reportForm.action = button.dataset.reportUrl;
+            reportForm.reset();
+            reportModal.show();
+        });
+    }
+
+    // Helpful votes on replies, without a page reload.
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('.js-vote-btn');
+        if (!button || button.disabled) {
+            return;
+        }
+        event.preventDefault();
+        button.disabled = true;
+        try {
+            const response = await fetch(buildUrl(config.voteUrlTemplate, button.dataset.commentId), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) {
+                return;
+            }
+            const payload = await response.json();
+            button.classList.toggle('is-voted', payload.voted);
+            button.setAttribute('aria-pressed', String(payload.voted));
+            const icon = button.querySelector('i');
+            if (icon) {
+                icon.className = payload.voted ? 'bi bi-arrow-up-circle-fill' : 'bi bi-arrow-up-circle';
+            }
+            const count = button.querySelector('.js-vote-count');
+            if (count) {
+                count.textContent = String(payload.count);
+            }
+        } finally {
+            button.disabled = false;
+        }
+    });
 })();

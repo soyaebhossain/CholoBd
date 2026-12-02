@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import google_auth, guide_views, public_views, reminders, views
+from . import community_extras, google_auth, guide_views, public_views, reminders, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -37,6 +37,19 @@ urlpatterns = [
     path("community/saved/", views.community_saved_posts, name="community_saved_posts"),
     path("community/media/", views.community_media_gallery, name="community_media_gallery"),
     path("community/members/", views.community_members, name="community_members"),
+    path("community/travel-buddies/", views.community_travel_buddies, name="community_travel_buddies"),
+    path("community/guidelines/", community_extras.community_guidelines, name="community_guidelines"),
+    path("community/moderation/", community_extras.moderation_queue, name="community_moderation"),
+    path("community/post/<int:post_id>/report/", community_extras.report_content, name="community_report_post"),
+    path(
+        "community/post/<int:post_id>/comment/<int:comment_id>/report/",
+        community_extras.report_content,
+        name="community_report_comment",
+    ),
+    path("community/post/<int:post_id>/resolve/", community_extras.toggle_resolved, name="community_toggle_resolved"),
+    path("community/comment/<int:comment_id>/accept/", community_extras.accept_answer, name="community_accept_answer"),
+    path("community/comment/<int:comment_id>/vote/", community_extras.vote_comment, name="community_vote_comment"),
+    path("cron/community-digest/", community_extras.digest_cron, name="community_digest_cron"),
     path("community/post/create/", views.community_create_post, name="community_create_post"),
     path("community/post/<int:post_id>/comment/", views.community_add_comment, name="community_add_comment"),
     path("community/comment/<int:comment_id>/edit/", views.community_edit_comment, name="community_edit_comment"),

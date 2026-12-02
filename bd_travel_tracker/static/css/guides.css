@@ -1671,3 +1671,31 @@ body.theme-dark .map-stage {
     color: var(--g-muted);
     text-decoration: line-through;
 }
+
+/* District page: community posts */
+.district-community-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.district-community-list a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--app-border, #dfe8e2);
+    border-radius: 12px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.district-community-list a:hover {
+    border-color: #1d6b43;
+    background: #f5faf7;
+}
+
+.district-community-list small {
+    color: var(--app-muted, #5f7268);
+}

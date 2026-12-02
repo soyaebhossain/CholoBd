@@ -24,6 +24,7 @@ from .models import (
     CommunityPostReaction,
     CommunityPostSave,
     CommunityPostView,
+    CommunityReport,
     CommunityTag,
     District,
     Division,
@@ -1431,8 +1432,8 @@ class TravelTrackerTests(TestCase):
         response = self.client.get(reverse("community"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Update Comment")
-        self.assertContains(response, "Edit History (1)")
+        self.assertContains(response, "bi-pencil-square me-1\"></i>Update")
+        self.assertContains(response, "Edit history (1)")
 
     def test_community_page_shows_comment_suggestions_and_action_hooks(self):
         post = CommunityPost.objects.create(
@@ -1449,7 +1450,7 @@ class TravelTrackerTests(TestCase):
         response = self.client.get(reverse("community"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "AI reply suggestions")
+        self.assertContains(response, "Quick replies")
         self.assertContains(response, "js-comment-suggestions")
         self.assertContains(response, "js-refresh-comment-suggestions")
         self.assertContains(response, "js-focus-comment-btn")
@@ -2464,3 +2465,165 @@ class EasyLoginTests(TestCase):
         self.client.logout()
         self.client.post(reverse("login"), {"username": "rafi", "password": "secret123"})
         self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.test", CRON_SECRET="s3cret")
+class CommunityUpgradeTests(TestCase):
+    def _member(self, username, **profile):
+        person = User.objects.create_user(username=username, password="secret123", email=f"{username}@example.com")
+        person.profile.full_name = username.title()
+        person.profile.phone = "01700000001"
+        for key, value in profile.items():
+            setattr(person.profile, key, value)
+        person.profile.save()
+        return person
+
+    def setUp(self):
+        self.author = self._member("author")
+        self.reader = self._member("reader")
+        division = Division.objects.create(name="Dhaka")
+        self.district = District.objects.create(name="Gazipur", division=division)
+        self.post = CommunityPost.objects.create(
+            user=self.author, post_type="help", title="Best way to Sajek?", content="Bus or jeep?", district=self.district
+        )
+
+    def test_report_post_and_auto_hide_after_three_reporters(self):
+        url = reverse("community_report_post", args=[self.post.id])
+        self.client.force_login(self.reader)
+        self.client.post(url, {"reason": "spam", "details": "ad"})
+        self.client.post(url, {"reason": "spam"})
+        self.assertEqual(CommunityReport.objects.filter(post=self.post).count(), 1)
+        for name in ("r2", "r3"):
+            self.client.force_login(self._member(name))
+            self.client.post(url, {"reason": "scam"})
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.is_hidden)
+
+        self.client.force_login(self.reader)
+        self.assertNotContains(self.client.get(reverse("community")), "Best way to Sajek?")
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(reverse("community")), "Best way to Sajek?")
+
+    def test_cannot_report_own_post(self):
+        self.client.force_login(self.author)
+        self.client.post(reverse("community_report_post", args=[self.post.id]), {"reason": "spam"})
+        self.assertFalse(CommunityReport.objects.exists())
+
+    def test_moderation_queue_is_staff_only_and_hides(self):
+        CommunityReport.objects.create(reporter=self.reader, post=self.post, reason="abuse")
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(reverse("community_moderation")).status_code, 302)
+        staff = self._member("mod", )
+        staff.is_staff = True
+        staff.save()
+        self.client.force_login(staff)
+        page = self.client.get(reverse("community_moderation"))
+        self.assertContains(page, "Best way to Sajek?")
+        report = CommunityReport.objects.get()
+        self.client.post(reverse("community_moderation"), {"report_id": report.id, "action": "hide"})
+        report.refresh_from_db()
+        self.post.refresh_from_db()
+        self.assertEqual(report.status, "actioned")
+        self.assertTrue(self.post.is_hidden)
+
+    def test_guidelines_page_is_public_and_bilingual(self):
+        self.assertContains(self.client.get(reverse("community_guidelines")), "How reports work")
+        session = self.client.session
+        session["cholo_language"] = "bn"
+        session.save()
+        self.assertContains(self.client.get(reverse("community_guidelines")), "রিপোর্ট কীভাবে কাজ করে")
+
+    def test_community_page_in_bangla(self):
+        self.reader.profile.preferred_language = "bn"
+        self.reader.profile.save()
+        self.client.force_login(self.reader)
+        page = self.client.get(reverse("community"))
+        self.assertContains(page, "সাহায্য ও প্রশ্ন")
+        self.assertContains(page, "কমিউনিটির নিয়ম")
+
+    def test_accept_answer_marks_solved_and_notifies(self):
+        answer = CommunityComment.objects.create(post=self.post, user=self.reader, content="Take the night bus")
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.post(reverse("community_accept_answer", args=[answer.id])).status_code, 403)
+        self.client.force_login(self.author)
+        self.client.post(reverse("community_accept_answer", args=[answer.id]))
+        answer.refresh_from_db()
+        self.post.refresh_from_db()
+        self.assertTrue(answer.is_accepted)
+        self.assertTrue(self.post.is_resolved)
+        self.assertTrue(CommunityNotification.objects.filter(user=self.reader, kind="accepted").exists())
+        page = self.client.get(reverse("community"))
+        self.assertContains(page, "community-accepted-label")
+
+    def test_toggle_resolved_author_only(self):
+        url = reverse("community_toggle_resolved", args=[self.post.id])
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.force_login(self.author)
+        self.client.post(url)
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.is_resolved)
+
+    def test_vote_toggles_and_blocks_own_reply(self):
+        answer = CommunityComment.objects.create(post=self.post, user=self.reader, content="Jeep from Khagrachari")
+        url = reverse("community_vote_comment", args=[answer.id])
+        self.client.force_login(self.author)
+        first = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(first, {"voted": True, "count": 1})
+        second = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(second, {"voted": False, "count": 0})
+        self.client.force_login(self.reader)
+        own = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(own["count"], 0)
+
+    def test_thread_participants_get_reply_notification(self):
+        CommunityComment.objects.create(post=self.post, user=self.reader, content="Following")
+        third = self._member("third")
+        self.client.force_login(third)
+        self.client.post(reverse("community_add_comment", args=[self.post.id]), {"content": "Jeep is best"})
+        self.assertTrue(CommunityNotification.objects.filter(user=self.reader, kind="thread_reply").exists())
+
+    def test_buddy_post_needs_future_date_and_lists_upcoming(self):
+        self.client.force_login(self.reader)
+        create = reverse("community_create_post")
+        past = (timezone.localdate() - timezone.timedelta(days=1)).isoformat()
+        self.client.post(create, {"post_type": "travel_buddy", "title": "Past trip", "content": "x", "trip_date": past})
+        self.assertFalse(CommunityPost.objects.filter(title="Past trip").exists())
+        future = (timezone.localdate() + timezone.timedelta(days=10)).isoformat()
+        self.client.post(
+            create,
+            {"post_type": "travel_buddy", "title": "Sajek next week", "content": "2 seats", "trip_date": future, "buddy_slots": 2},
+        )
+        page = self.client.get(reverse("community_travel_buddies"))
+        self.assertContains(page, "Sajek next week")
+        self.assertContains(page, "community-buddy-box")
+        self.assertNotContains(page, "Best way to Sajek?")
+
+    def test_composer_prefill_from_link(self):
+        self.client.force_login(self.reader)
+        page = self.client.get(reverse("community_travel_buddies") + f"?compose=buddy&district={self.district.id}&trip_date=2030-01-05")
+        self.assertContains(page, 'value="travel_buddy" selected')
+        self.assertContains(page, 'value="2030-01-05"')
+        self.assertContains(page, "autoOpenComposer: true")
+
+    def test_district_page_lists_community_posts(self):
+        response = self.client.get(reverse("district_detail", args=["gazipur"]))
+        self.assertContains(response, "Best way to Sajek?")
+
+    def test_weekly_digest_and_cron_auth(self):
+        from django.core import mail
+
+        CommunityMembership.objects.create(user=self.reader)
+        self.assertEqual(self.client.get(reverse("community_digest_cron")).status_code, 403)
+        response = self.client.get(reverse("community_digest_cron"), HTTP_AUTHORIZATION="Bearer s3cret")
+        self.assertEqual(response.json()["sent"], 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Best way to Sajek?", mail.outbox[0].body)
+        again = self.client.get(reverse("community_digest_cron"), HTTP_AUTHORIZATION="Bearer s3cret")
+        self.assertEqual(again.json()["sent"], 0)
+
+    def test_verified_badge_shows_on_posts(self):
+        self.author.profile.verified_badge = "guide"
+        self.author.profile.save()
+        self.client.force_login(self.reader)
+        self.assertContains(self.client.get(reverse("community")), "community-verified-badge")

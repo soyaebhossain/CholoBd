@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static humanize %}
+{% load static humanize cholo_i18n %}
 
-{% block title %}Travel Community | Cholo Bd{% endblock %}
+{% block title %}{% tr "Travel Community" "ট্রাভেল কমিউনিটি" %} | Cholo Bd{% endblock %}
 
 {% block extra_head %}
 {{ block.super }}
@@ -9,85 +9,85 @@
 {% endblock %}
 
 {% block content %}
-<div class="community-shell">
-    <section class="community-group-hero mb-4">
-        <div class="community-cover-card"{% if community_cover_image %} style="background-image: linear-gradient(180deg, rgba(10, 16, 14, 0.12) 0%, rgba(10, 16, 14, 0.5) 100%), url('{{ community_cover_image }}');"{% endif %}>
-            <div class="community-cover-ribbon">Group by Cholo Bd</div>
+<div class="community-shell" data-lang="{{ active_language }}">
+    <section class="community-group-hero community-group-hero-compact mb-4">
+        <div class="community-cover-card community-cover-compact" style="background-image: url('{{ community_cover_image }}');">
             <div class="community-cover-status">
-                <span class="community-header-kicker"><i class="bi {{ section_meta.icon }} me-2"></i>{{ section_meta.label }}</span>
+                <span class="community-header-kicker"><i class="bi {{ section_meta.icon }} me-2"></i>{% tx section_meta.label %}</span>
             </div>
         </div>
 
         <div class="community-group-bar">
             <div class="community-group-main">
                 <div class="community-group-copy">
-                    <h1 class="mb-2">{{ community_group_name }}</h1>
+                    <h1 class="mb-1">{% tr "Cholo Bd Community" "Cholo Bd কমিউনিটি" %}</h1>
+                    <p class="community-group-desc mb-2">{% tx section_meta.description %}</p>
                     <div class="community-group-meta">
-                        <span><i class="bi bi-globe2 me-1"></i>{{ community_group_tagline }}</span>
-                        <span>{{ community_stats.members|intcomma }} members</span>
+                        <span><i class="bi bi-globe2 me-1"></i>{% tr "Public group" "পাবলিক গ্রুপ" %}</span>
+                        <span><i class="bi bi-people me-1"></i>{% num community_stats.members %} {% tr "members" "সদস্য" %}</span>
+                        <a href="{% url 'community_guidelines' %}"><i class="bi bi-shield-check me-1"></i>{% tr "Community rules" "কমিউনিটির নিয়ম" %}</a>
+                        {% if user.is_staff %}
+                        <a href="{% url 'community_moderation' %}" class="community-mod-link"><i class="bi bi-flag me-1"></i>{% tr "Reports" "রিপোর্ট" %}{% if open_report_count %} <span class="badge text-bg-danger">{% num open_report_count %}</span>{% endif %}</a>
+                        {% endif %}
                     </div>
-                    <div class="community-group-avatars">
-                        {% for person in community_header_people %}
-                            {% if person.can_view_profile %}
-                            <a href="{{ person.profile_url }}" class="community-header-avatar" title="{{ person.display_name }}">
-                                {% if person.avatar %}
-                                <img src="{{ person.avatar }}" alt="{{ person.display_name }}">
-                                {% else %}
-                                <span>{{ person.display_name|first|upper }}</span>
-                                {% endif %}
-                            </a>
+                </div>
+                <div class="community-group-avatars" aria-label="{% tr 'Members' 'সদস্যরা' %}">
+                    {% for person in community_header_people|slice:":8" %}
+                        {% if person.can_view_profile %}
+                        <a href="{{ person.profile_url }}" class="community-header-avatar" title="{{ person.display_name }}">
+                        {% else %}
+                        <span class="community-header-avatar" title="{{ person.display_name }}">
+                        {% endif %}
+                            {% if person.avatar %}
+                            <img src="{{ person.avatar }}" alt="{{ person.display_name }}" loading="lazy">
                             {% else %}
-                            <span class="community-header-avatar" title="{{ person.display_name }}">
-                                {% if person.avatar %}
-                                <img src="{{ person.avatar }}" alt="{{ person.display_name }}">
-                                {% else %}
-                                <span>{{ person.display_name|first|upper }}</span>
-                                {% endif %}
-                            </span>
+                            <span class="community-avatar-initial" data-initial="{{ person.display_name|first|upper }}">{{ person.display_name|first|upper }}</span>
                             {% endif %}
-                        {% endfor %}
-                    </div>
+                        {% if person.can_view_profile %}</a>{% else %}</span>{% endif %}
+                    {% endfor %}
                 </div>
             </div>
 
             <div class="community-group-actions">
                 <a class="btn btn-primary" href="{% url 'community_members' %}">
-                    <i class="bi bi-person-plus me-1"></i>Invite
+                    <i class="bi bi-person-plus me-1"></i>{% tr "Invite" "আমন্ত্রণ" %}
                 </a>
                 <button class="btn btn-outline-secondary js-share-btn" data-share-url="{{ request.build_absolute_uri }}">
-                    <i class="bi bi-share me-1"></i>Share
+                    <i class="bi bi-share me-1"></i>{% tr "Share" "শেয়ার" %}
                 </button>
             </div>
         </div>
 
         <div class="community-group-tabs-wrap">
-            <nav class="community-group-tabs" aria-label="Community sections">
+            <nav class="community-group-tabs" aria-label="{% tr 'Community sections' 'কমিউনিটির অংশ' %}">
                 {% for item in community_header_tabs %}
-                <a href="{{ item.url }}" class="community-group-tab{% if item.is_active %} active{% endif %}">
-                    {{ item.label }}
+                <a href="{{ item.url }}" class="community-group-tab{% if item.is_active %} active{% endif %}"{% if item.is_active %} aria-current="page"{% endif %}>
+                    {% if item.key == 'buddies' %}<i class="bi bi-people-fill me-1"></i>{% endif %}{% tx item.label %}
                 </a>
                 {% endfor %}
             </nav>
 
             <div class="community-group-menu">
-                <button type="button" class="community-group-icon-btn js-focus-field" data-field="#communityKeyword" aria-label="Search community" title="Search community">
+                <button type="button" class="community-group-icon-btn js-focus-field" data-field="#communityKeyword" aria-label="{% tr 'Search community' 'কমিউনিটিতে খুঁজুন' %}" title="{% tr 'Search community' 'কমিউনিটিতে খুঁজুন' %}">
                     <i class="bi bi-search"></i>
                 </button>
                 <div class="dropdown">
-                    <button type="button" class="community-group-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More community links" title="More community links">
+                    <button type="button" class="community-group-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% tr 'More community links' 'আরও লিংক' %}" title="{% tr 'More community links' 'আরও লিংক' %}">
                         <i class="bi bi-three-dots"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end community-group-dropdown">
                         {% for item in community_shortcuts %}
                         <li>
                             <a href="{{ item.url }}" class="dropdown-item{% if item.is_active %} active{% endif %}">
-                                <i class="bi {{ item.icon }} me-2"></i>{{ item.label }}
+                                <i class="bi {{ item.icon }} me-2"></i>{% tx item.label %}
                                 {% if item.badge is not None %}
-                                <span class="badge text-bg-light ms-auto">{{ item.badge }}</span>
+                                <span class="badge text-bg-light ms-auto">{% num item.badge %}</span>
                                 {% endif %}
                             </a>
                         </li>
                         {% endfor %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a href="{% url 'community_guidelines' %}" class="dropdown-item"><i class="bi bi-shield-check me-2"></i>{% tr "Community rules" "কমিউনিটির নিয়ম" %}</a></li>
                     </ul>
                 </div>
             </div>
@@ -116,13 +116,44 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-person-circle me-2"></i>Traveler Profile</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title"><i class="bi bi-person-circle me-2"></i>{% tr "Traveler profile" "ভ্রমণকারীর প্রোফাইল" %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% tr 'Close' 'বন্ধ' %}"></button>
             </div>
             <div class="modal-body" id="miniProfileBody">
-                <div class="text-center text-muted">Loading profile...</div>
+                <div class="text-center text-muted">{% tr "Loading profile…" "প্রোফাইল লোড হচ্ছে…" %}</div>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="modal fade" id="communityReportModal" tabindex="-1" aria-labelledby="communityReportTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="" data-report-form>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ current_path_with_query }}">
+            <div class="modal-header">
+                <h5 class="modal-title" id="communityReportTitle"><i class="bi bi-flag me-2"></i>{% tr "Report this" "রিপোর্ট করুন" %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% tr 'Close' 'বন্ধ' %}"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">{% tr "Tell us what is wrong. Reports are private; the author is not told who reported." "কী সমস্যা জানান। রিপোর্ট গোপন থাকে, কে রিপোর্ট করেছে লেখক জানবেন না।" %}</p>
+                <div class="community-report-reasons">
+                    {% for value, label in report_reasons %}
+                    <label class="community-report-reason">
+                        <input class="form-check-input" type="radio" name="reason" value="{{ value }}"{% if forloop.first %} checked{% endif %}>
+                        <span>{% tx label %}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <label class="form-label small mt-3" for="reportDetails">{% tr "More details (optional)" "আরও বিস্তারিত (ঐচ্ছিক)" %}</label>
+                <textarea class="form-control" id="reportDetails" name="details" rows="2" maxlength="500"></textarea>
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'community_guidelines' %}" class="small me-auto">{% tr "Read the rules" "নিয়মগুলো পড়ুন" %}</a>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% tr "Cancel" "বাতিল" %}</button>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-flag me-1"></i>{% tr "Send report" "রিপোর্ট পাঠান" %}</button>
+            </div>
+        </form>
     </div>
 </div>
 {% endblock %}
@@ -131,11 +162,14 @@
 {{ block.super }}
 <script>
     window.communityConfig = {
+        lang: "{{ active_language|default:'en' }}",
         likeUrlTemplate: "{% url 'community_toggle_like' 0 %}",
         saveUrlTemplate: "{% url 'community_toggle_save' 0 %}",
         profileUrlTemplate: "{% url 'community_user_profile_api' 0 %}",
         followUrlTemplate: "{% url 'community_toggle_follow' 0 %}",
+        voteUrlTemplate: "{% url 'community_vote_comment' 0 %}",
         markReadUrl: "{% url 'community_mark_notifications_read' %}",
+        autoOpenComposer: {% if composer_autoopen or post_form.errors %}true{% else %}false{% endif %},
     };
 </script>
 <script src="{% static 'js/community.js' %}"></script>

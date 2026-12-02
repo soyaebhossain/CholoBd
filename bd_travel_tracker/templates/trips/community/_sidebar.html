@@ -1,14 +1,14 @@
-{% load humanize %}
+{% load humanize cholo_i18n %}
 {% if user.is_authenticated %}
 <div class="card mt-3 community-notification-panel">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
             <div>
-                <h2 class="h6 mb-1">Community alerts</h2>
-                <p class="small text-muted mb-0">Unread replies, mentions, and updates from the group.</p>
+                <h2 class="h6 mb-1">{% tr "Community alerts" "কমিউনিটি নোটিফিকেশন" %}</h2>
+                <p class="small text-muted mb-0">{% tr "Unread replies, mentions and updates." "না-পড়া উত্তর, মেনশন আর আপডেট।" %}</p>
             </div>
             <button type="button" id="markNotifRead" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-check2-all me-1"></i>Mark read
+                <i class="bi bi-check2-all me-1"></i>{% tr "Mark read" "পড়া হয়েছে" %}
             </button>
         </div>
 
@@ -27,7 +27,7 @@
                     <div class="flex-grow-1 min-w-0">
                         <div class="d-flex justify-content-between gap-2 align-items-start">
                             <strong class="small">{{ note.actor_name }}</strong>
-                            <span class="badge text-bg-light border">{{ note.get_kind_display }}</span>
+                            <span class="badge text-bg-light border">{% tx note.get_kind_display %}</span>
                         </div>
                         <p class="small mb-1">{{ note.message }}</p>
                         <small class="text-muted">{{ note.created_at|naturaltime }}</small>
@@ -35,7 +35,7 @@
                 </div>
             </a>
             {% empty %}
-            <p class="small text-muted mb-0">No unread notifications.</p>
+            <p class="small text-muted mb-0">{% tr "No unread notifications." "নতুন কোনো নোটিফিকেশন নেই।" %}</p>
             {% endfor %}
         </div>
     </div>

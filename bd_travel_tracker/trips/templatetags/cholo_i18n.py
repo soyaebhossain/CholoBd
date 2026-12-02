@@ -41,3 +41,11 @@ def num(context, value):
     if _is_bangla(context):
         return text.translate(_BN_DIGITS)
     return text
+
+
+@register.simple_tag(takes_context=True)
+def tx(context, english):
+    """Translate a fixed English label from Python code (see trips/i18n_terms.py)."""
+    from trips.i18n_terms import bangla_term
+
+    return tr(context, english, bangla_term(english))

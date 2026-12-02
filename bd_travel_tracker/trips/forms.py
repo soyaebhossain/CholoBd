@@ -848,8 +848,12 @@ class CommunityPostForm(forms.ModelForm):
             "audio_file",
             "video_file",
             "is_resolved",
+            "trip_date",
+            "buddy_slots",
         )
         widgets = {
+            "trip_date": forms.DateInput(attrs={"type": "date"}),
+            "buddy_slots": forms.NumberInput(attrs={"min": 1, "max": 20}),
             "content": forms.Textarea(
                 attrs={
                     "rows": 3,
@@ -872,6 +876,8 @@ class CommunityPostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["post_type"].choices = CommunityPost.CANONICAL_POST_TYPE_CHOICES
+        self.fields["trip_date"].required = False
+        self.fields["buddy_slots"].required = False
         self.fields["spot"].required = False
         self.fields["district"].required = False
         self.fields["location_name"].required = False
@@ -922,6 +928,15 @@ class CommunityPostForm(forms.ModelForm):
         )
         if not cleaned_data.get("content") and not has_media and not has_poll:
             raise forms.ValidationError("Write content or attach media or poll.")
+        if cleaned_data.get("post_type") == "travel_buddy":
+            trip_date = cleaned_data.get("trip_date")
+            if not trip_date:
+                self.add_error("trip_date", "Add the date your trip starts.")
+            elif trip_date < timezone.localdate():
+                self.add_error("trip_date", "The trip date is in the past.")
+        else:
+            cleaned_data["trip_date"] = None
+            cleaned_data["buddy_slots"] = None
         return cleaned_data
 
 

@@ -78,6 +78,30 @@
             <div class="empty-state py-4"><i class="bi bi-compass"></i>{% tr "No spots listed for this district yet." "এই জেলার জন্য এখনো কোনো স্পট যোগ হয়নি।" %}</div>
             {% endif %}
         </section>
+        <section class="g-panel" id="community">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="g-panel-title mb-0"><span class="g-icon"><i class="bi bi-people"></i></span>{% tr "Travelers talk about" "ভ্রমণকারীদের আলোচনা:" %} {% pick guide.name_en guide.name_bn %}</h2>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-primary" href="{% url 'community_help' %}?compose=help{% if community_district_id %}&district={{ community_district_id }}{% endif %}"><i class="bi bi-question-circle me-1"></i>{% tr "Ask a question" "প্রশ্ন করুন" %}</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'community_travel_buddies' %}?compose=buddy{% if community_district_id %}&district={{ community_district_id }}{% endif %}"><i class="bi bi-people me-1"></i>{% tr "Find a buddy" "সঙ্গী খুঁজুন" %}</a>
+                </div>
+            </div>
+            {% if community_posts %}
+            <ul class="district-community-list">
+                {% for post in community_posts %}
+                <li>
+                    <a href="{% url 'community' %}?district={{ post.district_id }}#post-{{ post.id }}">
+                        <strong>{{ post.title }}</strong>
+                        <small>{% tx post.get_post_type_display %} · {{ post.created_at|date:"d M Y" }} · {% num post.reply_count %} {% tr "replies" "উত্তর" %}{% if post.is_resolved %} · <span class="text-success"><i class="bi bi-check-circle-fill"></i> {% tr "Solved" "সমাধান হয়েছে" %}</span>{% endif %}</small>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            <a class="small" href="{% url 'community' %}?district={{ community_district_id }}">{% tr "See all posts about this district" "এই জেলার সব পোস্ট দেখুন" %} <i class="bi bi-arrow-right"></i></a>
+            {% else %}
+            <div class="empty-state py-3"><i class="bi bi-chat-square-text"></i>{% tr "No community posts about this district yet. Be the first to ask or share a tip." "এই জেলা নিয়ে এখনো কোনো পোস্ট নেই। প্রথম প্রশ্ন বা টিপসটা আপনিই দিন।" %}</div>
+            {% endif %}
+        </section>
     </div>
     <div class="col-lg-4">
         <section class="g-panel">

@@ -165,6 +165,8 @@ def robots_txt(request):
             "Disallow: /language/",
             "Disallow: /auth/",
             "Disallow: /map/",
+            "Disallow: /cron/",
+            "Disallow: /community/moderation/",
             f"Sitemap: {sitemap_url}",
             "",
         )

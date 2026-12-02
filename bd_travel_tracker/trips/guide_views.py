@@ -24,7 +24,7 @@ from .guide_data import (
     haversine_km,
 )
 from .route_options import route_options
-from .models import District, DistrictMark, TourSpot, TravelMap, Trip, Upazila, UserProfile
+from .models import CommunityPost, District, DistrictMark, TourSpot, TravelMap, Trip, Upazila, UserProfile
 
 EMERGENCY_CONTACTS = [
     ("999", "National emergency (police, fire, ambulance)", "জাতীয় জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)"),
@@ -176,6 +176,15 @@ def district_detail(request, slug):
         trip_stats = {"total": stats["total"] or 0, "avg_cost": round(float(stats["avg_cost"] or 0))}
         visited = bool(set(district_ids) & _visited_district_ids(request.user))
 
+    community_posts = []
+    if district_ids:
+        community_posts = list(
+            CommunityPost.objects.filter(district_id__in=district_ids, is_hidden=False)
+            .select_related("user", "user__profile")
+            .annotate(reply_count=Count("comments", distinct=True))
+            .order_by("-created_at")[:4]
+        )
+
     road_km, road_hours = estimate_road_travel(guide["distance_from_dhaka_km"])
     route_from = GUIDES_BY_SLUG.get(request.GET.get("from", "")) or GUIDES_BY_SLUG["dhaka"]
     if route_from["slug"] == slug and slug != "dhaka":
@@ -203,6 +212,8 @@ def district_detail(request, slug):
             "route_from": route_from,
             "route_origin_choices": _origin_choices(exclude=slug),
             "route_form_action": reverse("district_detail", args=[slug]),
+            "community_posts": community_posts,
+            "community_district_id": district_ids[0] if district_ids else "",
         },
     )
 

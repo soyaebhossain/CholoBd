@@ -1,17 +1,18 @@
+{% load cholo_i18n %}
 <div class="card mb-3 community-toolbar-card community-filter-card">
     <div class="card-body">
         <form method="get" class="community-filter-form">
             <div class="community-filter-head">
                 <div>
-                    <h2 class="h6 mb-1"><i class="bi bi-search-heart me-2"></i>Search posts</h2>
-                    <p class="small text-muted mb-0">Find posts by route, spot, hashtag, or topic without crowding the feed.</p>
+                    <h2 class="h6 mb-1"><i class="bi bi-search-heart me-2"></i>{% tr "Search posts" "পোস্ট খুঁজুন" %}</h2>
+                    <p class="small text-muted mb-0">{% tr "Find posts by route, spot, hashtag or topic." "রুট, স্পট, হ্যাশট্যাগ বা বিষয় দিয়ে পোস্ট খুঁজুন।" %}</p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <button class="btn btn-primary" type="submit">
-                        <i class="bi bi-funnel me-1"></i>Apply
+                        <i class="bi bi-funnel me-1"></i>{% tr "Apply" "খুঁজুন" %}
                     </button>
                     <a class="btn btn-outline-secondary" href="{{ request.path }}">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>{% tr "Reset" "রিসেট" %}
                     </a>
                 </div>
             </div>
@@ -19,70 +20,70 @@
             <div class="community-filter-hero">
                 <label class="community-filter-search" for="communityKeyword">
                     <i class="bi bi-search"></i>
-                    <input id="communityKeyword" name="q" class="form-control" value="{{ filters.q }}" placeholder="Search title, route, district, or travel tip">
+                    <input id="communityKeyword" name="q" class="form-control" value="{{ filters.q }}" placeholder="{% tr 'Search title, route, district or tip' 'শিরোনাম, রুট, জেলা বা টিপস খুঁজুন' %}">
                 </label>
 
                 <div class="community-filter-sort">
-                    <label class="community-composer-section-label mb-1" for="communitySort">Sort</label>
+                    <label class="community-composer-section-label mb-1" for="communitySort">{% tr "Sort" "সাজান" %}</label>
                     <select id="communitySort" name="sort" class="form-select">
                         {% for value, label in sort_options %}
-                        <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
+                        <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{% tx label %}</option>
                         {% endfor %}
                     </select>
                 </div>
             </div>
 
             <details class="community-filter-panel"{% if filters.location or filters.hashtag or filters.post_type or filters.district or filters.spot or filters.media_type or filters.resolved or filters.sort != 'latest' %} open{% endif %}>
-                <summary>Advanced filters</summary>
+                <summary>{% tr "More filters" "আরও ফিল্টার" %}</summary>
                 <div class="row g-3 community-filter-grid">
                     <div class="col-md-6 col-lg-4">
-                        <label class="community-composer-section-label" for="communityLocation">Location</label>
-                        <input id="communityLocation" name="location" class="form-control" value="{{ filters.location }}" placeholder="District, spot, place">
+                        <label class="community-composer-section-label" for="communityLocation">{% tr "Location" "লোকেশন" %}</label>
+                        <input id="communityLocation" name="location" class="form-control" value="{{ filters.location }}" placeholder="{% tr 'District, spot, place' 'জেলা, স্পট, জায়গা' %}">
                     </div>
                     <div class="col-md-6 col-lg-4">
-                        <label class="community-composer-section-label" for="communityHashtag">Hashtag</label>
+                        <label class="community-composer-section-label" for="communityHashtag">{% tr "Hashtag" "হ্যাশট্যাগ" %}</label>
                         <input id="communityHashtag" name="hashtag" class="form-control" value="{{ filters.hashtag }}" placeholder="#budget">
                     </div>
                     <div class="col-md-6 col-lg-4">
-                        <label class="community-composer-section-label" for="communityPostType">Post type</label>
+                        <label class="community-composer-section-label" for="communityPostType">{% tr "Post type" "পোস্টের ধরন" %}</label>
                         <select id="communityPostType" name="post_type" class="form-select">
-                            <option value="">All post types</option>
+                            <option value="">{% tr "All post types" "সব ধরন" %}</option>
                             {% for value, label in filter_post_types %}
-                            <option value="{{ value }}" {% if filters.post_type == value %}selected{% endif %}>{{ label }}</option>
+                            <option value="{{ value }}" {% if filters.post_type == value %}selected{% endif %}>{% tx label %}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="col-md-6 col-lg-3">
-                        <label class="community-composer-section-label" for="communityDistrict">District</label>
+                        <label class="community-composer-section-label" for="communityDistrict">{% tr "District" "জেলা" %}</label>
                         <select id="communityDistrict" name="district" class="form-select">
-                            <option value="">All districts</option>
+                            <option value="">{% tr "All districts" "সব জেলা" %}</option>
                             {% for district in districts %}
                             <option value="{{ district.id }}" {% if filters.district == district.id|stringformat:'s' %}selected{% endif %}>{{ district.name }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="col-md-6 col-lg-3">
-                        <label class="community-composer-section-label" for="communitySpot">Tourist spot</label>
+                        <label class="community-composer-section-label" for="communitySpot">{% tr "Tourist spot" "দর্শনীয় স্থান" %}</label>
                         <select id="communitySpot" name="spot" class="form-select">
-                            <option value="">All tourist spots</option>
+                            <option value="">{% tr "All spots" "সব স্পট" %}</option>
                             {% for spot in spots %}
                             <option value="{{ spot.id }}" {% if filters.spot == spot.id|stringformat:'s' %}selected{% endif %}>{{ spot.name }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="col-md-6 col-lg-3">
-                        <label class="community-composer-section-label" for="communityResolved">Resolved</label>
+                        <label class="community-composer-section-label" for="communityResolved">{% tr "Status" "অবস্থা" %}</label>
                         <select id="communityResolved" name="resolved" class="form-select">
                             {% for value, label in resolved_options %}
-                            <option value="{{ value }}" {% if filters.resolved == value %}selected{% endif %}>{{ label }}</option>
+                            <option value="{{ value }}" {% if filters.resolved == value %}selected{% endif %}>{% tx label %}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="col-md-6 col-lg-3">
-                        <label class="community-composer-section-label" for="communityMediaType">Media type</label>
+                        <label class="community-composer-section-label" for="communityMediaType">{% tr "Media type" "মিডিয়ার ধরন" %}</label>
                         <select id="communityMediaType" name="media_type" class="form-select">
                             {% for value, label in media_type_options %}
-                            <option value="{{ value }}" {% if filters.media_type == value %}selected{% endif %}>{{ label }}</option>
+                            <option value="{{ value }}" {% if filters.media_type == value %}selected{% endif %}>{% tx label %}</option>
                             {% endfor %}
                         </select>
                     </div>

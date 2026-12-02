@@ -130,6 +130,7 @@
                         <div class="d-flex gap-2 flex-wrap">
                             <a class="btn btn-sm btn-primary" href="{% url 'reminder_calendar' upcoming_reminder.id %}"><i class="bi bi-calendar-plus me-1"></i>{% tr "Add to phone calendar" "ফোনের ক্যালেন্ডারে যোগ" %}</a>
                             {% if upcoming_guide %}<a class="btn btn-sm btn-outline-primary" href="{% url 'district_detail' upcoming_guide.slug %}#how-to-go"><i class="bi bi-signpost-split me-1"></i>{% tr "Compare routes" "রুট তুলনা" %}</a>{% endif %}
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'community_travel_buddies' %}?compose=buddy&trip_date={{ upcoming_reminder.reminder_date|date:'Y-m-d' }}{% if upcoming_reminder.spot %}&spot={{ upcoming_reminder.spot.id }}&district={{ upcoming_reminder.spot.upazila.district_id }}{% endif %}&title={{ upcoming_reminder.title|urlencode }}"><i class="bi bi-people me-1"></i>{% tr "Find a travel buddy" "ভ্রমণসঙ্গী খুঁজুন" %}</a>
                             <button type="button" class="btn btn-sm btn-outline-primary" id="enableReminderAlerts">
                                 <i class="bi bi-bell me-1"></i>Enable Browser Alert
                             </button>

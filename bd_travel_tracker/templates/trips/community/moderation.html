@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static humanize cholo_i18n %}
+
+{% block title %}{% tr "Reports" "রিপোর্ট" %} | Cholo Bd{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/community.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="community-moderation">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-flag me-2"></i>{% tr "Community reports" "কমিউনিটি রিপোর্ট" %}</h1>
+            <p class="text-muted mb-0">{% num open_count %} {% tr "open" "টি খোলা" %} · <a href="{% url 'admin:trips_communityreport_changelist' %}">{% tr "Open in admin" "অ্যাডমিনে দেখুন" %}</a> · <a href="{% url 'admin:trips_userprofile_changelist' %}?verified_badge__exact=">{% tr "Give verified badges" "ভেরিফায়েড ব্যাজ দিন" %}</a></p>
+        </div>
+        <div class="btn-group">
+            <a class="btn btn-sm {% if show != 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?show=open">{% tr "Open" "খোলা" %}</a>
+            <a class="btn btn-sm {% if show == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?show=all">{% tr "All" "সব" %}</a>
+        </div>
+    </div>
+
+    {% for report in reports %}
+    <article class="card mb-3 community-report-card">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <div>
+                    <span class="badge text-bg-danger">{% tx report.get_reason_display %}</span>
+                    <span class="badge text-bg-light border">{% if report.comment_id %}{% tr "Reply" "উত্তর" %}{% else %}{% tr "Post" "পোস্ট" %}{% endif %}</span>
+                    <span class="badge {% if report.status == 'open' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ report.get_status_display }}</span>
+                </div>
+                <small class="text-muted">{% tr "by" "রিপোর্ট করেছেন" %} @{{ report.reporter.username }} · {{ report.created_at|naturaltime }}</small>
+            </div>
+            {% if report.comment %}
+            <blockquote class="community-report-quote">{{ report.comment.content|default:"(media)"|truncatechars:400 }}<footer>@{{ report.comment.user.username }} · {% tr "on" "পোস্টে" %} “{{ report.post.title }}”</footer></blockquote>
+            {% elif report.post %}
+            <blockquote class="community-report-quote"><strong>{{ report.post.title }}</strong><br>{{ report.post.content|truncatechars:400 }}<footer>@{{ report.post.user.username }}{% if report.post.is_hidden %} · <span class="text-danger">{% tr "hidden" "লুকানো" %}</span>{% endif %}</footer></blockquote>
+            {% endif %}
+            {% if report.details %}<p class="small mb-2"><strong>{% tr "Details:" "বিস্তারিত:" %}</strong> {{ report.details }}</p>{% endif %}
+            {% if report.status == 'open' %}
+            <form method="post" class="d-flex flex-wrap gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="report_id" value="{{ report.id }}">
+                <button class="btn btn-sm btn-danger" name="action" value="hide"><i class="bi bi-eye-slash me-1"></i>{% if report.comment_id %}{% tr "Delete reply" "উত্তর মুছুন" %}{% else %}{% tr "Hide post" "পোস্ট লুকান" %}{% endif %}</button>
+                {% if report.post.is_hidden and not report.comment_id %}
+                <button class="btn btn-sm btn-outline-success" name="action" value="restore"><i class="bi bi-eye me-1"></i>{% tr "Restore post" "পোস্ট ফেরত দিন" %}</button>
+                {% endif %}
+                <button class="btn btn-sm btn-outline-secondary" name="action" value="dismiss">{% tr "No problem, dismiss" "সমস্যা নেই, বাদ দিন" %}</button>
+            </form>
+            {% elif report.reviewed_by %}
+            <p class="small text-muted mb-0">{% tr "Reviewed by" "দেখেছেন" %} @{{ report.reviewed_by.username }} · {{ report.reviewed_at|naturaltime }}</p>
+            {% endif %}
+        </div>
+    </article>
+    {% empty %}
+    <div class="card"><div class="card-body text-center text-muted py-5"><i class="bi bi-check2-circle fs-2 d-block mb-2"></i>{% tr "No open reports. All clear!" "কোনো খোলা রিপোর্ট নেই।" %}</div></div>
+    {% endfor %}
+</div>
+{% endblock %}
