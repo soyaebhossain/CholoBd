@@ -44,24 +44,8 @@
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
                 <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i class="bi bi-house-door me-1"></i>{% tr "Home" "হোম" %}</a></li>
                 <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'districts' or request.resolver_match.url_name == 'district_detail' %} active{% endif %}" href="{% url 'districts' %}"><i class="bi bi-signpost-split me-1"></i>{% tr "Where to go" "কোথায় যাবেন" %}</a></li>
-                <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'trip_planner' %} active{% endif %}" href="{% url 'trip_planner' %}"><i class="bi bi-calendar2-week me-1"></i>{% tr "Trip Planner" "ট্রিপ প্ল্যানার" %}</a></li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle{% if request.resolver_match.url_name == 'travel_map' or request.resolver_match.url_name == 'my_bangladesh' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-geo-alt me-1"></i>{% tr "Maps" "ম্যাপ" %}</a>
-                    <ul class="dropdown-menu maps-menu">
-                        <li><a class="dropdown-item maps-menu-item" href="{% url 'travel_map' %}">
-                            <span class="maps-menu-icon"><i class="bi bi-compass"></i></span>
-                            <span><strong>{% tr "Find places" "জায়গা খুঁজুন" %}</strong><small>{% tr "Where can I go? All spots on a map" "কোথায় যাবো? সব স্পট ম্যাপে" %}</small></span>
-                        </a></li>
-                        <li><a class="dropdown-item maps-menu-item" href="{% url 'trip_planner' %}#spot-finder">
-                            <span class="maps-menu-icon"><i class="bi bi-cash-coin"></i></span>
-                            <span><strong>{% tr "Check the cost" "খরচ দেখুন" %}</strong><small>{% tr "How much will it cost? Real costs from travelers" "কত খরচ হবে? ভ্রমণকারীদের আসল খরচ" %}</small></span>
-                        </a></li>
-                        <li><a class="dropdown-item maps-menu-item" href="{% url 'my_bangladesh' %}">
-                            <span class="maps-menu-icon"><i class="bi bi-palette"></i></span>
-                            <span><strong>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</strong><small>{% tr "Where have I been? Colour it and share" "কোথায় ঘুরেছি? রং করে শেয়ার করুন" %}</small></span>
-                        </a></li>
-                    </ul>
-                </li>
+                <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'trip_planner' or request.resolver_match.url_name == 'travel_map' or request.resolver_match.url_name == 'spot_cost_finder' %} active{% endif %}" href="{% url 'trip_planner' %}"><i class="bi bi-calendar2-week me-1"></i>{% tr "Trip Planner" "ট্রিপ প্ল্যানার" %}</a></li>
+                <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'my_bangladesh' %} active{% endif %}" href="{% url 'my_bangladesh' %}"{% if request.resolver_match.url_name == 'my_bangladesh' %} aria-current="page"{% endif %}><i class="bi bi-palette me-1"></i>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</a></li>
                 <li class="nav-item"><a class="nav-link{% if request.path|slice:':11' == '/community/' %} active{% endif %}" href="{% url 'community_join' %}" data-community-entry{% if request.path|slice:':11' == '/community/' %} aria-current="page"{% endif %}><i class="bi bi-people me-1"></i>{% tr "Community" "কমিউনিটি" %}</a></li>
                 {% if user.is_authenticated %}
                 <li class="nav-item dropdown">
@@ -187,6 +171,7 @@
                 <a href="{% url 'districts' %}">{% tr "64 district guide" "৬৪ জেলা গাইড" %}</a>
                 <a href="{% url 'trip_planner' %}">{% tr "Trip planner" "ট্রিপ প্ল্যানার" %}</a>
                 <a href="{% url 'travel_map' %}">{% tr "Find places" "জায়গা খুঁজুন" %}</a>
+                <a href="{% url 'spot_cost_finder' %}">{% tr "Spot costs" "স্পটের খরচ" %}</a>
                 <a href="{% url 'my_bangladesh' %}">{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</a>
             </nav>
             <nav class="site-footer-col" aria-label="{% tr 'Travelers' 'ভ্রমণকারী' %}">

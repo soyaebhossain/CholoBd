@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import community_extras, google_auth, guide_views, public_views, reminders, views
 
@@ -18,6 +19,8 @@ urlpatterns = [
     path("my-bangladesh/share/", guide_views.my_map_share, name="my_map_share"),
     path("map/<str:code>/", guide_views.shared_map, name="shared_map"),
     path("trip-planner/", guide_views.trip_planner, name="trip_planner"),
+    path("trip-planner/places/", guide_views.spot_map, name="travel_map"),
+    path("trip-planner/cost/", guide_views.spot_cost_finder, name="spot_cost_finder"),
     path("api/planner/spots/", guide_views.planner_spot_search, name="planner_spot_search"),
     path("api/planner/spots/<int:spot_id>/", guide_views.planner_spot_detail, name="planner_spot_detail"),
     path("auth/google/", google_auth.google_login, name="google_login"),
@@ -87,7 +90,7 @@ urlpatterns = [
     path("profile/", views.profile_view, name="profile"),
     path("settings/", views.settings_view, name="settings"),
     path("settings/<slug:section>/", views.settings_view, name="settings_section"),
-    path("travel-map/", guide_views.spot_map, name="travel_map"),
+    path("travel-map/", RedirectView.as_view(pattern_name="travel_map", permanent=True, query_string=True)),
     path("api/spot-map/", guide_views.spot_map_data, name="spot_map_data"),
     path("api/districts/", views.api_districts, name="api_districts"),
     path("api/upazilas/", views.api_upazilas, name="api_upazilas"),

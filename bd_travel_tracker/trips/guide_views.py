@@ -871,3 +871,26 @@ def planner_spot_detail(request, spot_id):
         },
         json_dumps_params={"ensure_ascii": False},
     )
+
+
+def spot_cost_finder(request):
+    """Trip planner tab: pick any spot, see the plan cost and the latest visits."""
+    start_slug = request.GET.get("from", "dhaka")
+    start = GUIDES_BY_SLUG.get(start_slug) or GUIDES_BY_SLUG["dhaka"]
+    style_key = request.GET.get("style", "standard")
+    if style_key not in TRAVEL_STYLES:
+        style_key = "standard"
+    return render(
+        request,
+        "guides/spot_cost.html",
+        {
+            "all_guides": sorted(DISTRICT_GUIDES, key=lambda g: g["name_en"]),
+            "start": start,
+            "days": _bounded_int(request.GET.get("days"), 2, 1, MAX_PLANNER_DAYS),
+            "travelers": _bounded_int(request.GET.get("travelers"), 2, 1, MAX_PLANNER_TRAVELERS),
+            "style_key": style_key,
+            "styles": TRAVEL_STYLES,
+            "max_days": MAX_PLANNER_DAYS,
+            "max_travelers": MAX_PLANNER_TRAVELERS,
+        },
+    )

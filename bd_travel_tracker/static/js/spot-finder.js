@@ -197,8 +197,8 @@
                     "p",
                     "small text-muted mb-2",
                     t(
-                        `From ${settings.from_en} · ${settings.days} day(s) · ${settings.travelers} people · ${style[0]}. Change these in the planner form above.`,
-                        `${settings.from_bn} থেকে · ${num(settings.days)} দিন · ${num(settings.travelers)} জন · ${style[1]}। ওপরের ফর্মে বদলাতে পারবেন।`
+                        `From ${settings.from_en} · ${settings.days} day(s) · ${settings.travelers} people · ${style[0]}. Change these above.`,
+                        `${settings.from_bn} থেকে · ${num(settings.days)} দিন · ${num(settings.travelers)} জন · ${style[1]}। ওপরে বদলাতে পারবেন।`
                     )
                 )
             );
@@ -327,7 +327,7 @@
         });
     }
 
-    // Deep link: /trip-planner/?spot=123#spot-finder
+    // Deep link: /trip-planner/cost/?spot=123
     const initialSpot = new URLSearchParams(window.location.search).get("spot");
     if (initialSpot && /^\d+$/.test(initialSpot)) {
         loadDetail(initialSpot);

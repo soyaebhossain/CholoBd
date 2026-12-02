@@ -2661,10 +2661,16 @@ class SpotCostFinderTests(TestCase):
             )
 
     def test_planner_page_has_spot_finder(self):
-        response = self.client.get(reverse("trip_planner"))
+        response = self.client.get(reverse("spot_cost_finder"))
         self.assertContains(response, 'id="spot-finder"')
         self.assertContains(response, "js/spot-finder.js")
-        self.assertContains(response, reverse("trip_planner") + "#spot-finder")
+        planner = self.client.get(reverse("trip_planner"))
+        for name in ("trip_planner", "travel_map", "spot_cost_finder"):
+            self.assertContains(planner, f'href="{reverse(name)}"')
+        self.assertEqual(reverse("travel_map"), "/trip-planner/places/")
+        old_link = self.client.get("/travel-map/?q=1")
+        self.assertEqual(old_link.status_code, 301)
+        self.assertEqual(old_link["Location"], "/trip-planner/places/?q=1")
 
     def test_search_merges_duplicate_districts(self):
         response = self.client.get(reverse("planner_spot_search"), {"q": "রাতার"})

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load static cholo_i18n %}
+
+{% block title %}{% tr "Check the cost" "খরচ দেখুন" %} | {% tr "Trip planner" "ট্রিপ প্ল্যানার" %} | Cholo Bd{% endblock %}
+{% block meta_description %}{% tr "Pick any of 3,500+ tour spots in Bangladesh to see a trip cost estimate and what recent travelers spent." "বাংলাদেশের ৩,৫০০+ স্পটের যেকোনোটি বাছুন, ট্রিপের আনুমানিক খরচ আর সাম্প্রতিক ভ্রমণকারীদের আসল খরচ দেখুন।" %}{% endblock %}
+
+{% block main_class %}container py-4 guide-page{% endblock %}
+{% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+{% include "guides/_planner_tabs.html" %}
+
+<form method="get" class="g-panel cost-settings mb-3" id="plannerForm">
+    <span class="cost-settings-label"><i class="bi bi-sliders me-1"></i>{% tr "Your trip" "আপনার ট্রিপ" %}</span>
+    <div class="cost-settings-field">
+        <label class="form-label small" for="plannerFrom">{% tr "Starting from" "যাত্রা শুরু" %}</label>
+        <select class="form-select form-select-sm" id="plannerFrom" name="from">
+            {% for guide in all_guides %}
+            <option value="{{ guide.slug }}"{% if guide.slug == start.slug %} selected{% endif %}>{% pick guide.name_en guide.name_bn %}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="cost-settings-field cost-settings-num">
+        <label class="form-label small" for="plannerDays">{% tr "Days" "দিন" %}</label>
+        <input class="form-control form-control-sm" type="number" min="1" max="{{ max_days }}" id="plannerDays" name="days" value="{{ days }}">
+    </div>
+    <div class="cost-settings-field cost-settings-num">
+        <label class="form-label small" for="plannerTravelers">{% tr "People" "জন" %}</label>
+        <input class="form-control form-control-sm" type="number" min="1" max="{{ max_travelers }}" id="plannerTravelers" name="travelers" value="{{ travelers }}">
+    </div>
+    <div class="cost-settings-field">
+        <span class="form-label small d-block">{% tr "Style" "ধরন" %}</span>
+        <div class="style-toggle style-toggle-sm" role="radiogroup">
+            {% for key, style in styles.items %}
+            <input type="radio" class="visually-hidden" name="style" id="style-{{ key }}" value="{{ key }}"{% if key == style_key %} checked{% endif %}>
+            <label for="style-{{ key }}">{% pick style.label_en style.label_bn %}</label>
+            {% endfor %}
+        </div>
+    </div>
+</form>
+
+{% include "guides/_spot_finder.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/spot-finder.js' %}" defer></script>
+{% endblock %}

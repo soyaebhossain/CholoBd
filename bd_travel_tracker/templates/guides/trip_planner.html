@@ -8,6 +8,7 @@
 {% block extra_head %}<link href="{% static 'css/guides.css' %}" rel="stylesheet">{% endblock %}
 
 {% block content %}
+{% include "guides/_planner_tabs.html" %}
 <section class="guide-hero">
     <span class="guide-eyebrow"><i class="bi bi-calendar2-week"></i>{% tr "Trip planner" "ট্রিপ প্ল্যানার" %}</span>
     <h1>{% tr "Plan your trip in a minute" "এক মিনিটে ট্রিপ প্ল্যান" %}</h1>
@@ -140,47 +141,10 @@
     </div>
 </div>
 
-<section class="g-panel spot-finder mt-4" id="spot-finder"
-    data-search-url="{% url 'planner_spot_search' %}"
-    data-detail-url="{% url 'planner_spot_detail' 0 %}"
-    data-lang="{{ active_language|default:'en' }}">
-    <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-pin-map"></i></span>{% tr "Spot cost finder" "স্পটের খরচ খুঁজুন" %}<span class="ms-auto text-muted small fw-semibold">{% tr "3,500+ spots" "৩,৫০০+ স্পট" %}</span></h2>
-    <p class="text-muted small mb-3">{% tr "Pick any tour spot in Bangladesh to see a plan cost and what the latest visitors spent." "বাংলাদেশের যেকোনো স্পট বাছুন, প্ল্যানের খরচ আর শেষ ভ্রমণকারীরা কত খরচ করেছেন দেখুন।" %}</p>
-    <div class="row g-2 mb-3">
-        <div class="col-md-4">
-            <label class="form-label small" for="finderDistrict">{% tr "District" "জেলা" %}</label>
-            <select class="form-select" id="finderDistrict">
-                <option value="">{% tr "All districts" "সব জেলা" %}</option>
-                {% for guide in all_guides %}
-                <option value="{{ guide.slug }}">{% pick guide.name_en guide.name_bn %}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-8">
-            <label class="form-label small" for="finderSearch">{% tr "Spot name" "স্পটের নাম" %}</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="search" class="form-control" id="finderSearch" autocomplete="off" placeholder="{% tr 'e.g. Nilgiri, Ratargul, সাজেক' 'যেমন: নীলগিরি, রাতারগুল, Sajek' %}">
-            </div>
-        </div>
-    </div>
-    <div class="row g-3">
-        <div class="col-lg-5">
-            <div class="spot-finder-results" id="finderResults" role="listbox" aria-label="{% tr 'Matching spots' 'মিলে যাওয়া স্পট' %}">
-                <p class="text-muted small mb-0 p-2">{% tr "Choose a district or type at least 2 letters." "একটি জেলা বাছুন বা অন্তত ২টি অক্ষর লিখুন।" %}</p>
-            </div>
-        </div>
-        <div class="col-lg-7">
-            <div class="spot-finder-detail" id="finderDetail" aria-live="polite">
-                <div class="spot-finder-empty"><i class="bi bi-hand-index"></i><span>{% tr "Select a spot to see the cost and recent visits." "খরচ আর সাম্প্রতিক ভ্রমণ দেখতে একটি স্পট বাছুন।" %}</span></div>
-            </div>
-        </div>
-    </div>
-</section>
+
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/spot-finder.js' %}" defer></script>
 <script>
     (function () {
         const filter = document.getElementById("districtFilter");

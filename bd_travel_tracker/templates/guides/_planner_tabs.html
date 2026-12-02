@@ -1,0 +1,17 @@
+{% load cholo_i18n %}
+{% with current=request.resolver_match.url_name %}
+<nav class="maps-tabs mb-3" aria-label="{% tr 'Trip planner' 'ট্রিপ প্ল্যানার' %}">
+    <a class="maps-tab{% if current == 'trip_planner' %} active{% endif %}" href="{% url 'trip_planner' %}"{% if current == 'trip_planner' %} aria-current="page"{% endif %}>
+        <span class="maps-tab-icon"><i class="bi bi-calendar2-week"></i></span>
+        <span><strong>{% tr "Make a plan" "প্ল্যান বানান" %}</strong><small>{% tr "Day-by-day plan and budget" "দিনভিত্তিক প্ল্যান আর বাজেট" %}</small></span>
+    </a>
+    <a class="maps-tab{% if current == 'travel_map' %} active{% endif %}" href="{% url 'travel_map' %}"{% if current == 'travel_map' %} aria-current="page"{% endif %}>
+        <span class="maps-tab-icon"><i class="bi bi-compass"></i></span>
+        <span><strong>{% tr "Find places" "জায়গা খুঁজুন" %}</strong><small>{% tr "Where can I go? 3,500+ spots on a map" "কোথায় যাবো? ৩,৫০০+ স্পট ম্যাপে" %}</small></span>
+    </a>
+    <a class="maps-tab{% if current == 'spot_cost_finder' %} active{% endif %}" href="{% url 'spot_cost_finder' %}"{% if current == 'spot_cost_finder' %} aria-current="page"{% endif %}>
+        <span class="maps-tab-icon"><i class="bi bi-cash-coin"></i></span>
+        <span><strong>{% tr "Check the cost" "খরচ দেখুন" %}</strong><small>{% tr "Plan cost and real costs from travelers" "প্ল্যান খরচ আর ভ্রমণকারীদের আসল খরচ" %}</small></span>
+    </a>
+</nav>
+{% endwith %}

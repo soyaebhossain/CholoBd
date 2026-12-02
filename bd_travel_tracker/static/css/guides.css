@@ -1803,3 +1803,11 @@ body.theme-dark .map-stage {
     .maps-tabs { grid-template-columns: 1fr; }
     .maps-tab small { font-size: .74rem; }
 }
+
+/* Cost tab settings bar */
+.cost-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; padding: .9rem 1.1rem; }
+.cost-settings-label { font-weight: 700; align-self: center; margin-right: .25rem; }
+.cost-settings-field { min-width: 9rem; }
+.cost-settings-num { min-width: 0; width: 5.5rem; }
+.cost-settings .form-label { margin-bottom: .2rem; }
+.style-toggle-sm label { padding: .3rem .7rem; font-size: .85rem; }
