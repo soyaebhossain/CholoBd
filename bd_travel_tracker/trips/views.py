@@ -10,6 +10,7 @@ from django.db import IntegrityError, OperationalError, ProgrammingError
 from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum, Value
 from django.http import JsonResponse
 from django.urls import reverse
+from django.templatetags.static import static
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateformat import format as date_format
@@ -534,6 +535,54 @@ def _home_divisions():
     return rows
 
 
+HERO_DEMO_MAP = {
+    "dhaka": "lived",
+    "gazipur": "stayed",
+    "narayanganj": "visited",
+    "sylhet": "stayed",
+    "moulvibazar": "visited",
+    "sunamganj": "wish",
+    "coxs-bazar": "stayed",
+    "bandarban": "wish",
+    "rangamati": "visited",
+    "chattogram": "stayed",
+    "cumilla": "passed",
+    "feni": "passed",
+    "khulna": "visited",
+    "bagerhat": "wish",
+    "rajshahi": "visited",
+    "bogura": "passed",
+    "rangpur": "wish",
+    "mymensingh": "visited",
+    "barishal": "passed",
+    "patuakhali": "wish",
+}
+
+
+def _hero_map_statuses():
+    from .guide_views import _map_statuses_for_template
+
+    return _map_statuses_for_template()
+
+
+def _hero_map_config(user):
+    from .guide_views import MAP_STATUSES, _user_map_state
+
+    state = {}
+    if user.is_authenticated:
+        try:
+            state, _ = _user_map_state(user)
+        except (OperationalError, ProgrammingError):
+            state = {}
+    return {
+        "loggedIn": user.is_authenticated,
+        "demo": not state,
+        "state": state or HERO_DEMO_MAP,
+        "statuses": {key: {"color": meta["color"], "score": meta["score"]} for key, meta in MAP_STATUSES.items()},
+        "shapes": static("data/bd-districts.json"),
+    }
+
+
 def home(request):
     try:
         trip_summary = Trip.objects.aggregate(
@@ -564,10 +613,10 @@ def home(request):
             .order_by("-total", "spot__name")[:4]
         )
         traveler_count = get_user_model().objects.count()
-        spot_count = TourSpot.objects.count()
-        division_count = Division.objects.count()
-        district_count = District.objects.count()
-        upazila_count = Upazila.objects.count()
+        # Location data can hold the same place twice (Bangla and English
+        # imports), so count unique spot names and round down for the "+".
+        unique_spots = TourSpot.objects.values("name").distinct().count()
+        spot_count = (unique_spots // 50) * 50 if unique_spots >= 100 else unique_spots
     except (OperationalError, ProgrammingError):
         trip_summary = {
             "total_trips": 0,
@@ -585,9 +634,6 @@ def home(request):
         top_spots_footer = []
         traveler_count = 0
         spot_count = 0
-        division_count = 0
-        district_count = 0
-        upazila_count = 0
 
     context = {
         "total_trips": trip_summary["total_trips"] or 0,
@@ -599,9 +645,12 @@ def home(request):
         "featured_spots": featured_spots,
         "top_districts_footer": top_districts_footer,
         "top_spots_footer": top_spots_footer,
-        "division_count": division_count,
-        "district_count": district_count,
-        "upazila_count": upazila_count,
+        # Official administrative totals for Bangladesh.
+        "division_count": 8,
+        "district_count": 64,
+        "upazila_count": 495,
+        "hero_map_config": _hero_map_config(request.user),
+        "map_statuses": _hero_map_statuses(),
         "current_year": timezone.now().year,
         "home_divisions": _home_divisions(),
         "expense_breakdown": {

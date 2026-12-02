@@ -1556,6 +1556,63 @@ class GoogleAccount(models.Model):
         return f"{self.user} ({self.email})"
 
 
+
+def _new_map_share_code():
+    import secrets
+
+    return secrets.token_urlsafe(9)
+
+
+class TravelMap(models.Model):
+    """A traveler's personal district map, optionally shared by a public link."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="travel_map",
+    )
+    title = models.CharField(max_length=80, blank=True)
+    share_code = models.CharField(max_length=24, unique=True, default=_new_map_share_code)
+    is_public = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} map"
+
+
+class DistrictMark(models.Model):
+    STATUS_LIVED = "lived"
+    STATUS_STAYED = "stayed"
+    STATUS_VISITED = "visited"
+    STATUS_PASSED = "passed"
+    STATUS_WISH = "wish"
+    STATUS_CHOICES = [
+        (STATUS_LIVED, "Lived here"),
+        (STATUS_STAYED, "Stayed overnight"),
+        (STATUS_VISITED, "Day visit"),
+        (STATUS_PASSED, "Passed through"),
+        (STATUS_WISH, "Want to go"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="district_marks",
+    )
+    district_slug = models.SlugField(max_length=40)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "district_slug"], name="unique_district_mark_per_user"),
+        ]
+        ordering = ["district_slug"]
+
+    def __str__(self):
+        return f"{self.user} {self.district_slug}: {self.status}"
+
 @receiver(post_save, sender=get_user_model())
 def ensure_profile_exists(sender, instance, created, **kwargs):
     if created:

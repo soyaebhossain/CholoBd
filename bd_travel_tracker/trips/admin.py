@@ -2,7 +2,9 @@ from django.contrib import admin
 from django.utils import timezone
 
 from .models import (
+    DistrictMark,
     GoogleAccount,
+    TravelMap,
     Album,
     AlbumItem,
     CommunityComment,
@@ -315,3 +317,18 @@ class GoogleAccountAdmin(admin.ModelAdmin):
     list_display = ("user", "email", "created_at", "last_login_at")
     search_fields = ("user__username", "email")
     readonly_fields = ("google_sub", "created_at", "last_login_at")
+
+
+@admin.register(TravelMap)
+class TravelMapAdmin(admin.ModelAdmin):
+    list_display = ("user", "title", "is_public", "updated_at")
+    list_filter = ("is_public",)
+    search_fields = ("user__username", "title")
+    readonly_fields = ("share_code", "created_at", "updated_at")
+
+
+@admin.register(DistrictMark)
+class DistrictMarkAdmin(admin.ModelAdmin):
+    list_display = ("user", "district_slug", "status", "updated_at")
+    list_filter = ("status",)
+    search_fields = ("user__username", "district_slug")

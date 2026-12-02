@@ -1002,3 +1002,240 @@ body.theme-night .style-toggle {
     opacity: 0.08;
     pointer-events: none;
 }
+
+/* ---------- Map studio (My travel map) ---------- */
+.g-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.1rem;
+    border: 1px solid rgba(37, 95, 61, 0.25);
+    border-radius: var(--g-radius-sm);
+    background: var(--g-brand-soft);
+    color: var(--g-ink);
+}
+
+.g-notice[hidden] {
+    display: none;
+}
+
+.g-notice > .bi {
+    font-size: 1.3rem;
+    color: var(--g-brand);
+}
+
+.map-studio {
+    padding: 1rem;
+}
+
+.map-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.map-title-input {
+    flex: 1 1 240px;
+    font-weight: 600;
+}
+
+.map-mode .btn {
+    border: 1px solid var(--g-line);
+    color: var(--g-ink);
+    background: var(--g-surface);
+}
+
+.map-mode .btn.active {
+    border-color: var(--g-brand);
+    background: var(--g-brand);
+    color: #fff;
+}
+
+.map-hint {
+    margin: 0 0 0.5rem;
+    color: var(--g-muted);
+    font-size: 0.85rem;
+}
+
+.map-stage {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    min-height: 360px;
+    padding: 0.75rem;
+    border-radius: 14px;
+    background:
+        radial-gradient(circle at 80% 85%, rgba(122, 167, 240, 0.22), transparent 45%),
+        linear-gradient(180deg, #f4f8f5, #eaf2ec);
+}
+
+.bd-map-svg {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+    max-height: 720px;
+    filter: drop-shadow(0 6px 14px rgba(16, 40, 26, 0.12));
+}
+
+.bd-district {
+    cursor: pointer;
+    transition: fill 0.2s ease, opacity 0.2s ease;
+}
+
+.bd-district:hover,
+.bd-district:focus-visible,
+.bd-district.is-active {
+    outline: none;
+    stroke: #12261b;
+    stroke-width: 1.6;
+}
+
+.map-loading {
+    align-self: center;
+    color: var(--g-muted);
+}
+
+.map-tooltip {
+    position: absolute;
+    z-index: 3;
+    padding: 0.3rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(18, 38, 27, 0.92);
+    color: #fff;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 12px));
+}
+
+.map-picker {
+    position: absolute;
+    z-index: 4;
+    width: 230px;
+    padding: 0.75rem;
+    border: 1px solid var(--g-line);
+    border-radius: 14px;
+    background: var(--g-surface);
+    box-shadow: var(--g-shadow-hover);
+}
+
+.map-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.map-picker-note {
+    margin: 0 0 0.4rem;
+    color: var(--g-muted);
+    font-size: 0.78rem;
+}
+
+.map-picker-options {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.map-status-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--g-ink);
+    font-size: 0.88rem;
+    text-align: left;
+}
+
+.map-status-btn:hover,
+.map-status-btn:focus-visible {
+    background: var(--g-brand-soft);
+}
+
+.map-status-btn[aria-pressed="true"] {
+    border-color: var(--g-brand);
+    background: var(--g-brand-soft);
+    font-weight: 700;
+}
+
+.map-studio .dot,
+.map-picker .dot {
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+
+.dot-empty {
+    border: 1px solid #b9c5be;
+    background: #e3e9e5;
+}
+
+.map-picker-photo {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.map-picker-photo[hidden],
+.map-picker [hidden] {
+    display: none !important;
+}
+
+.map-picker-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.map-legend-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.4rem 1rem;
+    margin: 0.9rem 0 0.5rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.88rem;
+}
+
+.map-legend-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.map-legend-list strong {
+    margin-left: auto;
+}
+
+.map-credit {
+    margin: 0;
+    color: var(--g-muted);
+    font-size: 0.75rem;
+}
+
+body.theme-dark .map-stage {
+    background: linear-gradient(180deg, #17221b, #121a15);
+}
+
+@media (max-width: 575.98px) {
+    .map-stage {
+        min-height: 300px;
+        padding: 0.4rem;
+    }
+
+    .map-picker {
+        width: 200px;
+    }
+}

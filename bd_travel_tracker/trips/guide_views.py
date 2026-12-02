@@ -1,12 +1,15 @@
 """Public travel-guide pages: district guides, visited map, trip planner, language."""
 
+import json
 import math
 from collections import OrderedDict
 
 from django.db import OperationalError, ProgrammingError
 from django.db.models import Avg, Count
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -19,7 +22,7 @@ from .guide_data import (
     find_guide,
     haversine_km,
 )
-from .models import District, TourSpot, Trip, UserProfile
+from .models import District, DistrictMark, TourSpot, TravelMap, Trip, Upazila, UserProfile
 
 EMERGENCY_CONTACTS = [
     ("999", "National emergency (police, fire, ambulance)", "জাতীয় জরুরি সেবা (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স)"),
@@ -42,17 +45,34 @@ MAX_PLANNER_TRAVELERS = 20
 
 
 def _db_district_map():
-    """Map guide slug -> District row, matched by English or Bangla name."""
+    """Map guide slug -> list of District ids, matched by English or Bangla name.
+
+    Imported location data can hold the same district more than once (for
+    example once in Bangla and once in English), so every matching row counts.
+    """
     mapping = {}
     try:
-        districts = list(District.objects.select_related("division"))
+        rows = list(District.objects.values_list("id", "name"))
     except (OperationalError, ProgrammingError):
         return mapping
-    for district in districts:
-        guide = find_guide(district.name)
-        if guide and guide["slug"] not in mapping:
-            mapping[guide["slug"]] = district
+    for district_id, name in rows:
+        guide = find_guide(name)
+        if guide:
+            mapping.setdefault(guide["slug"], []).append(district_id)
     return mapping
+
+
+def _dedupe_spots(spots, limit):
+    seen, unique = set(), []
+    for spot in spots:
+        key = spot.name.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(spot)
+        if len(unique) >= limit:
+            break
+    return unique
 
 
 def _spot_counts(district_ids):
@@ -82,7 +102,7 @@ def districts(request):
         selected_division = ""
 
     db_map = _db_district_map()
-    counts = _spot_counts([district.id for district in db_map.values()])
+    counts = _spot_counts([district_id for ids in db_map.values() for district_id in ids])
     visited = _visited_district_ids(request.user)
 
     grouped = OrderedDict((name, []) for name in sorted(DIVISIONS))
@@ -96,12 +116,12 @@ def districts(request):
             ).lower()
             if query.lower() not in haystack:
                 continue
-        district = db_map.get(guide["slug"])
+        ids = db_map.get(guide["slug"], [])
         grouped[guide["division_en"]].append(
             {
                 "guide": guide,
-                "spot_count": counts.get(district.id, 0) if district else 0,
-                "visited": bool(district and district.id in visited),
+                "spot_count": sum(counts.get(district_id, 0) for district_id in ids),
+                "visited": any(district_id in visited for district_id in ids),
             }
         )
         total_shown += 1
@@ -130,23 +150,25 @@ def district_detail(request, slug):
     if guide is None:
         raise Http404("Unknown district")
 
-    db_map = _db_district_map()
-    district = db_map.get(slug)
+    district_ids = _db_district_map().get(slug, [])
     spots = []
     upazila_count = 0
     trip_stats = {"total": 0, "avg_cost": 0}
     visited = False
-    if district is not None:
-        spots = list(
-            TourSpot.objects.filter(upazila__district=district)
+    if district_ids:
+        spots = _dedupe_spots(
+            TourSpot.objects.filter(upazila__district_id__in=district_ids)
             .select_related("upazila")
             .annotate(total_visits=Count("trips"))
-            .order_by("-total_visits", "name")[:60]
+            .order_by("-total_visits", "name")[:180],
+            60,
         )
-        upazila_count = district.upazilas.count()
-        stats = Trip.objects.filter(district=district).aggregate(total=Count("id"), avg_cost=Avg("total_cost"))
+        upazila_count = len(
+            {name.strip().lower() for name in Upazila.objects.filter(district_id__in=district_ids).values_list("name", flat=True)}
+        )
+        stats = Trip.objects.filter(district_id__in=district_ids).aggregate(total=Count("id"), avg_cost=Avg("total_cost"))
         trip_stats = {"total": stats["total"] or 0, "avg_cost": round(float(stats["avg_cost"] or 0))}
-        visited = district.id in _visited_district_ids(request.user)
+        visited = bool(set(district_ids) & _visited_district_ids(request.user))
 
     road_km, road_hours = estimate_road_travel(guide["distance_from_dhaka_km"])
     nearby = sorted(
@@ -159,7 +181,7 @@ def district_detail(request, slug):
         "guides/district_detail.html",
         {
             "guide": guide,
-            "district": district,
+            "district": bool(district_ids),
             "spots": spots,
             "upazila_count": upazila_count,
             "trip_stats": trip_stats,
@@ -172,50 +194,195 @@ def district_detail(request, slug):
     )
 
 
-def my_bangladesh(request):
-    db_map = _db_district_map()
-    visited_ids = _visited_district_ids(request.user)
+MAP_STATUSES = OrderedDict(
+    [
+        # key: English label, Bangla label, fill colour, travel score
+        ("lived", {"label_en": "Lived here", "label_bn": "এখানে থেকেছি", "color": "#0b5d3b", "score": 5}),
+        ("stayed", {"label_en": "Stayed overnight", "label_bn": "রাত কাটিয়েছি", "color": "#1f8a4c", "score": 4}),
+        ("visited", {"label_en": "Day visit", "label_bn": "ঘুরে এসেছি", "color": "#6cc38f", "score": 3}),
+        ("passed", {"label_en": "Passed through", "label_bn": "পথে পড়েছে", "color": "#f0b44c", "score": 1}),
+        ("wish", {"label_en": "Want to go", "label_bn": "যেতে চাই", "color": "#7aa7f0", "score": 0}),
+    ]
+)
+BEEN_STATUSES = ("lived", "stayed", "visited", "passed")
 
-    points = []
+
+def _map_statuses_for_template():
+    return [{"key": key, **meta} for key, meta in MAP_STATUSES.items()]
+
+
+def _user_map_state(user):
+    """slug -> status. Districts with a logged trip count as a visit unless marked otherwise."""
+    if not user.is_authenticated:
+        return {}, set()
+    state = {}
+    db_map = _db_district_map()
+    visited_ids = _visited_district_ids(user)
+    from_trips = set()
+    for slug, ids in db_map.items():
+        if any(district_id in visited_ids for district_id in ids):
+            state[slug] = "visited"
+            from_trips.add(slug)
+    try:
+        for slug, status in DistrictMark.objects.filter(user=user).values_list("district_slug", "status"):
+            if slug in GUIDES_BY_SLUG and status in MAP_STATUSES:
+                state[slug] = status
+    except (OperationalError, ProgrammingError):
+        pass
+    return state, from_trips
+
+
+def _map_summary(state):
+    counts = {key: 0 for key in MAP_STATUSES}
+    for status in state.values():
+        counts[status] = counts.get(status, 0) + 1
+    been = {slug for slug, status in state.items() if status in BEEN_STATUSES}
     division_progress = OrderedDict(
         (name, {"name_en": name, "name_bn": bn, "total": 0, "visited": 0}) for name, bn in sorted(DIVISIONS.items())
     )
-    visited_count = 0
     for guide in DISTRICT_GUIDES:
-        district = db_map.get(guide["slug"])
-        is_visited = bool(district and district.id in visited_ids)
-        visited_count += int(is_visited)
-        progress = division_progress[guide["division_en"]]
-        progress["total"] += 1
-        progress["visited"] += int(is_visited)
-        points.append(
-            {
-                "slug": guide["slug"],
-                "name_en": guide["name_en"],
-                "name_bn": guide["name_bn"],
-                "lat": guide["lat"],
-                "lng": guide["lng"],
-                "visited": is_visited,
-            }
-        )
-
+        row = division_progress[guide["division_en"]]
+        row["total"] += 1
+        row["visited"] += int(guide["slug"] in been)
     divisions_list = list(division_progress.values())
     for row in divisions_list:
         row["percent"] = round(100 * row["visited"] / row["total"]) if row["total"] else 0
-    divisions_touched = sum(1 for row in divisions_list if row["visited"])
     total = len(DISTRICT_GUIDES)
+    return {
+        "status_counts": counts,
+        "visited_count": len(been),
+        "wish_count": counts.get("wish", 0),
+        "travel_score": sum(MAP_STATUSES[status]["score"] for status in state.values()),
+        "total_districts": total,
+        "visited_percent": round(100 * len(been) / total) if total else 0,
+        "division_progress": divisions_list,
+        "divisions_touched": sum(1 for row in divisions_list if row["visited"]),
+        "total_divisions": len(DIVISIONS),
+    }
 
+
+def _district_names():
+    return {guide["slug"]: [guide["name_en"], guide["name_bn"]] for guide in DISTRICT_GUIDES}
+
+
+def _get_travel_map(user, create=False):
+    try:
+        if create:
+            return TravelMap.objects.get_or_create(user=user)[0]
+        return TravelMap.objects.filter(user=user).first()
+    except (OperationalError, ProgrammingError):
+        return None
+
+
+def my_bangladesh(request):
+    state, from_trips = _user_map_state(request.user)
+    summary = _map_summary(state)
+    points = [
+        {
+            "slug": guide["slug"],
+            "name_en": guide["name_en"],
+            "name_bn": guide["name_bn"],
+            "visited": state.get(guide["slug"]) in BEEN_STATUSES,
+            "status": state.get(guide["slug"], ""),
+        }
+        for guide in DISTRICT_GUIDES
+    ]
+    travel_map = _get_travel_map(request.user) if request.user.is_authenticated else None
+    share_url = ""
+    if travel_map and travel_map.is_public:
+        share_url = request.build_absolute_uri(reverse("shared_map", args=[travel_map.share_code]))
     return render(
         request,
         "guides/my_bangladesh.html",
         {
+            **summary,
             "map_points": points,
-            "division_progress": divisions_list,
-            "visited_count": visited_count,
-            "total_districts": total,
-            "visited_percent": round(100 * visited_count / total) if total else 0,
-            "divisions_touched": divisions_touched,
-            "total_divisions": len(DIVISIONS),
+            "map_config": {
+                "editable": True,
+                "saveUrl": reverse("my_map_marks") if request.user.is_authenticated else "",
+                "state": state,
+                "fromTrips": sorted(from_trips),
+                "names": _district_names(),
+                "statuses": {key: {"en": m["label_en"], "bn": m["label_bn"], "color": m["color"], "score": m["score"]} for key, m in MAP_STATUSES.items()},
+                "shapes": static("data/bd-districts.json"),
+            },
+            "map_statuses": _map_statuses_for_template(),
+            "travel_map": travel_map,
+            "share_url": share_url,
+        },
+    )
+
+
+MAX_MARKS_PER_REQUEST = 64
+
+
+@require_POST
+def my_map_marks(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"ok": False, "error": "login_required"}, status=401)
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({"ok": False, "error": "invalid_json"}, status=400)
+    marks = payload.get("marks") if isinstance(payload, dict) else None
+    if not isinstance(marks, dict) or len(marks) > MAX_MARKS_PER_REQUEST:
+        return JsonResponse({"ok": False, "error": "invalid_marks"}, status=400)
+    for slug, status in marks.items():
+        if slug not in GUIDES_BY_SLUG or (status and status not in MAP_STATUSES):
+            return JsonResponse({"ok": False, "error": "invalid_marks"}, status=400)
+    for slug, status in marks.items():
+        if status:
+            DistrictMark.objects.update_or_create(user=request.user, district_slug=slug, defaults={"status": status})
+        else:
+            DistrictMark.objects.filter(user=request.user, district_slug=slug).delete()
+    state, from_trips = _user_map_state(request.user)
+    summary = _map_summary(state)
+    return JsonResponse(
+        {
+            "ok": True,
+            "state": state,
+            "fromTrips": sorted(from_trips),
+            "visited_count": summary["visited_count"],
+            "travel_score": summary["travel_score"],
+        }
+    )
+
+
+@require_POST
+def my_map_share(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"ok": False, "error": "login_required"}, status=401)
+    travel_map = _get_travel_map(request.user, create=True)
+    travel_map.is_public = request.POST.get("is_public") == "1"
+    travel_map.title = (request.POST.get("title") or "").strip()[:80]
+    travel_map.save(update_fields=["is_public", "title", "updated_at"])
+    url = request.build_absolute_uri(reverse("shared_map", args=[travel_map.share_code]))
+    return JsonResponse({"ok": True, "is_public": travel_map.is_public, "share_url": url if travel_map.is_public else ""})
+
+
+def shared_map(request, code):
+    travel_map = TravelMap.objects.filter(share_code=code, is_public=True).select_related("user").first()
+    if travel_map is None:
+        raise Http404("Map not found")
+    state, _ = _user_map_state(travel_map.user)
+    summary = _map_summary(state)
+    return render(
+        request,
+        "guides/shared_map.html",
+        {
+            **summary,
+            "travel_map": travel_map,
+            "map_config": {
+                "editable": False,
+                "saveUrl": "",
+                "state": state,
+                "fromTrips": [],
+                "names": _district_names(),
+                "statuses": {key: {"en": m["label_en"], "bn": m["label_bn"], "color": m["color"], "score": m["score"]} for key, m in MAP_STATUSES.items()},
+                "shapes": static("data/bd-districts.json"),
+                "title": travel_map.title,
+            },
+            "map_statuses": _map_statuses_for_template(),
         },
     )
 
@@ -335,16 +502,17 @@ def trip_planner(request):
         db_map = _db_district_map()
         spots_by_slug = {}
         for slug in selected_slugs:
-            district = db_map.get(slug)
-            if district is None:
+            district_ids = db_map.get(slug, [])
+            if not district_ids:
                 spots_by_slug[slug] = []
                 continue
-            spots_by_slug[slug] = list(
-                TourSpot.objects.filter(upazila__district=district)
+            spots_by_slug[slug] = _dedupe_spots(
+                TourSpot.objects.filter(upazila__district_id__in=district_ids)
                 .annotate(total_visits=Count("trips"))
-                .order_by("-total_visits", "name")[:12]
+                .order_by("-total_visits", "name")[:36],
+                12,
             )
-            stats = Trip.objects.filter(district=district).aggregate(total=Count("id"), avg_cost=Avg("total_cost"))
+            stats = Trip.objects.filter(district_id__in=district_ids).aggregate(total=Count("id"), avg_cost=Avg("total_cost"))
             if stats["total"]:
                 community.append(
                     {"guide": GUIDES_BY_SLUG[slug], "trips": stats["total"], "avg_cost": round(float(stats["avg_cost"] or 0))}

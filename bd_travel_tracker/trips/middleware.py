@@ -164,7 +164,7 @@ class ProfileCompletionRequiredMiddleware:
             reverse("logout"),
         }
 
-        if path in allowed_paths or path.startswith("/language/") or path.startswith("/auth/google/"):
+        if path in allowed_paths or path.startswith("/language/") or path.startswith("/auth/google/") or path.startswith("/map/"):
             return self.get_response(request)
 
         try:

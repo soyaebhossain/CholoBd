@@ -2108,6 +2108,90 @@ class TravelGuideTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["visited_count"], 0)
 
+    def test_duplicate_district_rows_are_merged(self):
+        from .models import District, Division, TourSpot, Upazila
+
+        division = Division.objects.create(name="Sylhet")
+        twin = District.objects.create(division=division, name="Sylhet")
+        upazila = Upazila.objects.create(district=twin, name="Companiganj")
+        TourSpot.objects.create(upazila=upazila, name="Bholaganj")
+        TourSpot.objects.create(upazila=upazila, name="রাতারগুল")
+        response = self.client.get(reverse("district_detail", args=["sylhet"]))
+        names = [spot.name for spot in response.context["spots"]]
+        self.assertIn("Bholaganj", names)
+        self.assertEqual(names.count("রাতারগুল"), 1)
+        self.assertEqual(response.context["upazila_count"], 2)
+
+    def test_map_marks_save_and_feed_the_map(self):
+        import json
+
+        from .models import DistrictMark
+
+        self._log_trip()
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.post(
+            reverse("my_map_marks"),
+            data=json.dumps({"marks": {"coxs-bazar": "stayed", "bandarban": "wish"}}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["state"], {"sylhet": "visited", "coxs-bazar": "stayed", "bandarban": "wish"})
+        self.assertEqual(data["visited_count"], 2)
+        self.assertEqual(data["fromTrips"], ["sylhet"])
+
+        response = self.client.get(reverse("my_bangladesh"))
+        self.assertEqual(response.context["visited_count"], 2)
+        self.assertEqual(response.context["wish_count"], 1)
+        self.assertEqual(response.context["travel_score"], 3 + 4 + 0)
+
+        self.client.post(
+            reverse("my_map_marks"), data=json.dumps({"marks": {"coxs-bazar": ""}}), content_type="application/json"
+        )
+        self.assertFalse(DistrictMark.objects.filter(district_slug="coxs-bazar").exists())
+
+    def test_map_marks_reject_bad_input_and_anonymous(self):
+        import json
+
+        payload = json.dumps({"marks": {"sylhet": "visited"}})
+        response = self.client.post(reverse("my_map_marks"), data=payload, content_type="application/json")
+        self.assertEqual(response.status_code, 401)
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        for bad in ({"marks": {"atlantis": "visited"}}, {"marks": {"sylhet": "king"}}, {"marks": []}):
+            response = self.client.post(reverse("my_map_marks"), data=json.dumps(bad), content_type="application/json")
+            self.assertEqual(response.status_code, 400)
+        response = self.client.post(reverse("my_map_marks"), data="nope", content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_shared_map_is_private_until_enabled(self):
+        from .models import TravelMap
+
+        self.client.login(username="guide_user", password="pass-12345-guide")
+        response = self.client.post(reverse("my_map_share"), {"is_public": "1", "title": "Amar Bangladesh"})
+        data = response.json()
+        self.assertTrue(data["is_public"])
+        travel_map = TravelMap.objects.get(user=self.user)
+        self.assertIn(travel_map.share_code, data["share_url"])
+
+        self.client.logout()
+        response = self.client.get(reverse("shared_map", args=[travel_map.share_code]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Amar Bangladesh")
+        self.assertNotContains(response, "Guide User")
+        self.assertContains(response, 'name="robots" content="noindex"')
+
+        travel_map.is_public = False
+        travel_map.save()
+        self.assertEqual(self.client.get(reverse("shared_map", args=[travel_map.share_code])).status_code, 404)
+
+    def test_home_shows_map_preview_and_official_totals(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "data-map-preview")
+        self.assertContains(response, 'id="hero-map-config"')
+        self.assertEqual(response.context["division_count"], 8)
+        self.assertEqual(response.context["upazila_count"], 495)
+        self.assertTrue(response.context["hero_map_config"]["demo"])
+
     def test_trip_planner_builds_plan_and_budget(self):
         response = self.client.get(
             reverse("trip_planner"),

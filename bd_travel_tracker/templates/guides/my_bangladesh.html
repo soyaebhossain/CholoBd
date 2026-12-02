@@ -2,51 +2,115 @@
 {% load static cholo_i18n %}
 
 {% block title %}{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %} | Cholo Bd{% endblock %}
+{% block meta_description %}{% tr "Make your own Bangladesh travel map: color the districts you have been to, add photos, and download or share it." "নিজের বাংলাদেশ ভ্রমণ ম্যাপ বানান: ঘোরা জেলাগুলো রং করুন, ছবি দিন, তারপর ডাউনলোড বা শেয়ার করুন।" %}{% endblock %}
 
 {% block main_class %}container py-4 guide-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link href="{% static 'css/guides.css' %}" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
+<div data-travel-map data-lang="{{ active_language }}">
 <section class="guide-hero">
     <div class="hero-split">
         <div>
-            <span class="guide-eyebrow"><i class="bi bi-map"></i>{% tr "Travel progress" "ভ্রমণ অগ্রগতি" %}</span>
+            <span class="guide-eyebrow"><i class="bi bi-palette"></i>{% tr "Map studio" "ম্যাপ স্টুডিও" %}</span>
             <h1>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</h1>
-            <p>{% tr "Your personal map: every district you log a trip to lights up. Looking for places to visit? Use the Spot map." "আপনার নিজের ম্যাপ: যে জেলায় ট্রিপ লগ করবেন সেটি জ্বলে উঠবে। ঘোরার জায়গা খুঁজতে স্পট ম্যাপ দেখুন।" %}</p>
+            <p>{% tr "Tap a district and choose how well you know it. Add a photo for each place, then download your map as an image or share a link." "জেলায় চাপ দিয়ে বেছে নিন কতটা ঘুরেছেন। প্রতিটি জায়গার ছবি দিন, তারপর ম্যাপটি ছবি হিসেবে ডাউনলোড বা লিংক শেয়ার করুন।" %}</p>
             <div class="hero-kpis">
-                <span class="hero-kpi"><strong>{% num visited_count %}/{% num total_districts %}</strong>{% tr "districts" "জেলা" %}</span>
+                <span class="hero-kpi"><strong><span data-stat-been>{% num visited_count %}</span>/{% num total_districts %}</strong>{% tr "districts" "জেলা" %}</span>
+                <span class="hero-kpi"><strong data-stat-score>{% num travel_score %}</strong>{% tr "travel score" "ভ্রমণ স্কোর" %}</span>
                 <span class="hero-kpi"><strong>{% num divisions_touched %}/{% num total_divisions %}</strong>{% tr "divisions" "বিভাগ" %}</span>
-                {% if user.is_authenticated %}
-                <button type="button" class="btn btn-light btn-sm" id="shareProgress"
-                    data-share-text="{% tr 'I have explored' 'আমি ঘুরেছি' %} {{ visited_count }}/{{ total_districts }} {% tr 'districts of Bangladesh on Cholo Bd!' 'বাংলাদেশের জেলা, Cholo Bd তে!' %}">
-                    <i class="bi bi-share me-1"></i>{% tr "Share progress" "অগ্রগতি শেয়ার" %}
-                </button>
-                {% else %}
-                <a class="btn btn-light btn-sm" href="{% url 'login' %}?next={{ request.path|urlencode }}"><i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Log in to fill your map" "লগইন করে ম্যাপ ভরুন" %}</a>
-                {% endif %}
             </div>
         </div>
-        <div class="progress-ring" style="--value: {{ visited_percent }}" role="img" aria-label="{{ visited_percent }}%">
-            <div class="progress-ring-inner"><strong>{% num visited_percent %}%</strong><span>{% tr "explored" "ঘোরা হয়েছে" %}</span></div>
+        <div class="progress-ring" data-ring style="--value: {{ visited_percent }}" role="img" aria-label="{{ visited_percent }}%">
+            <div class="progress-ring-inner"><strong data-stat-percent>{% num visited_percent %}%</strong><span>{% tr "explored" "ঘোরা হয়েছে" %}</span></div>
         </div>
     </div>
 </section>
 
+{% csrf_token %}
+<div class="g-notice mb-4" data-import-local hidden>
+    <i class="bi bi-cloud-arrow-up"></i>
+    <div class="flex-grow-1">{% tr "You marked" "লগইনের আগে আপনি" %} <strong data-import-count></strong> {% tr "districts on this device before logging in. Save them to your account?" "টি জেলা এই ডিভাইসে মার্ক করেছিলেন। অ্যাকাউন্টে সেভ করবেন?" %}</div>
+    <button type="button" class="btn btn-primary btn-sm" data-import-yes>{% tr "Save" "সেভ করুন" %}</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-import-no>{% tr "Discard" "বাদ দিন" %}</button>
+</div>
+
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="g-panel map-card">
-            <div id="visitedMap" role="img" aria-label="{% tr 'Map of Bangladesh districts you have visited' 'আপনার ঘোরা জেলাগুলোর ম্যাপ' %}"></div>
-            <div class="map-legend">
-                <span><span class="dot" style="background:#1f8a4c"></span>{% tr "Visited" "ঘুরেছি" %}</span>
-                <span><span class="dot" style="background:#b8c4bc"></span>{% tr "Not yet" "এখনো না" %}</span>
-                <span class="ms-auto">{% tr "Tap a dot to open the district guide" "জেলা গাইড দেখতে ডটে চাপুন" %}</span>
+        <div class="g-panel map-studio">
+            <div class="map-toolbar">
+                <label class="visually-hidden" for="mapTitle">{% tr "Map title" "ম্যাপের নাম" %}</label>
+                <input id="mapTitle" class="form-control map-title-input" type="text" maxlength="80" data-map-title
+                    value="{{ travel_map.title|default:'' }}" placeholder="{% tr 'Name your map, e.g. My Bangladesh 2026' 'ম্যাপের নাম দিন, যেমন আমার বাংলাদেশ ২০২৬' %}">
+                <div class="btn-group map-mode" role="group" aria-label="{% tr 'Map style' 'ম্যাপের ধরন' %}">
+                    <button type="button" class="btn btn-sm active" data-map-mode="color" aria-pressed="true"><i class="bi bi-palette2 me-1"></i>{% tr "Color" "রং" %}</button>
+                    <button type="button" class="btn btn-sm" data-map-mode="photo" aria-pressed="false"><i class="bi bi-images me-1"></i>{% tr "Photo" "ছবি" %}</button>
+                </div>
             </div>
+            <p class="map-hint" data-photo-hint hidden><i class="bi bi-info-circle me-1"></i>{% tr "Tap a district to add a photo. Photos stay on this device and are used in your downloaded image." "ছবি দিতে জেলায় চাপ দিন। ছবিগুলো এই ডিভাইসেই থাকে এবং ডাউনলোড করা ছবিতে ব্যবহার হয়।" %}</p>
+            <div class="map-stage" data-map-stage>
+                <div class="map-loading" data-map-loading><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{% tr "Loading map…" "ম্যাপ লোড হচ্ছে…" %}</div>
+                <div class="map-tooltip" data-map-tooltip hidden></div>
+                <div class="map-picker" data-map-picker hidden role="dialog" aria-label="{% tr 'Choose a status' 'অবস্থা বেছে নিন' %}">
+                    <div class="map-picker-head">
+                        <strong data-picker-name></strong>
+                        <button type="button" class="btn-close btn-sm" data-picker-close aria-label="{% tr 'Close' 'বন্ধ' %}"></button>
+                    </div>
+                    <p class="map-picker-note" data-picker-note hidden>{% tr "You logged a trip here." "এখানে আপনার ট্রিপ লগ আছে।" %}</p>
+                    <div class="map-picker-options">
+                        {% for status in map_statuses %}
+                        <button type="button" class="map-status-btn" data-set-status="{{ status.key }}" aria-pressed="false">
+                            <span class="dot" style="background: {{ status.color }}"></span>{% pick status.label_en status.label_bn %}
+                        </button>
+                        {% endfor %}
+                        <button type="button" class="map-status-btn" data-set-status="" aria-pressed="false">
+                            <span class="dot dot-empty"></span>{% tr "Not yet" "এখনো না" %}
+                        </button>
+                    </div>
+                    <div class="map-picker-photo" data-picker-photo hidden>
+                        <button type="button" class="btn btn-sm btn-primary" data-add-photo><i class="bi bi-camera me-1"></i>{% tr "Add photo" "ছবি দিন" %}</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-remove-photo hidden>{% tr "Remove" "সরান" %}</button>
+                    </div>
+                    <a class="map-picker-link" data-picker-guide href="#">{% tr "Open district guide" "জেলা গাইড দেখুন" %} <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+            <input type="file" accept="image/*" data-photo-input hidden>
+            <ul class="map-legend-list">
+                {% for status in map_statuses %}
+                <li><span class="dot" style="background: {{ status.color }}"></span>{% pick status.label_en status.label_bn %}<strong data-status-count="{{ status.key }}">0</strong></li>
+                {% endfor %}
+            </ul>
+            <p class="map-credit">{% tr "District boundaries:" "জেলার সীমানা:" %} <a href="https://www.geoboundaries.org/" rel="noopener" target="_blank">geoBoundaries</a>, CC BY 4.0</p>
         </div>
     </div>
-    <div class="col-lg-4">
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="g-panel">
+            <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-download"></i></span>{% tr "Save and share" "সেভ ও শেয়ার" %}</h2>
+            <button type="button" class="btn btn-primary w-100" data-download-map><i class="bi bi-image me-1"></i>{% tr "Download map image" "ম্যাপের ছবি ডাউনলোড" %}</button>
+            <p class="small text-muted mt-2 mb-0">{% tr "A square-ish card sized for Facebook and Instagram." "ফেসবুক ও ইনস্টাগ্রামের মাপে তৈরি কার্ড।" %}</p>
+            <hr>
+            {% if user.is_authenticated %}
+            <p class="small mb-2" data-save-state>{% tr "Changes save to your account automatically." "পরিবর্তন অ্যাকাউন্টে নিজে থেকে সেভ হয়।" %}</p>
+            <form class="share-form" method="post" action="{% url 'my_map_share' %}" data-share-form>
+                {% csrf_token %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="mapPublic" name="is_public" value="1" {% if travel_map.is_public %}checked{% endif %}>
+                    <label class="form-check-label" for="mapPublic">{% tr "Anyone with the link can view my map" "লিংক থাকলে যে কেউ ম্যাপ দেখতে পারবে" %}</label>
+                </div>
+                <div class="input-group input-group-sm mt-2" data-share-row {% if not share_url %}hidden{% endif %}>
+                    <input type="text" class="form-control" readonly data-share-url value="{{ share_url }}" aria-label="{% tr 'Share link' 'শেয়ার লিংক' %}">
+                    <button type="button" class="btn btn-outline-primary" data-copy-link><i class="bi bi-link-45deg"></i> {% tr "Copy" "কপি" %}</button>
+                </div>
+                <p class="small text-muted mt-2 mb-0">{% tr "The shared page shows only your map and title, not your name." "শেয়ার পেজে শুধু ম্যাপ আর নাম দেখায়, আপনার পরিচয় নয়।" %}</p>
+            </form>
+            {% else %}
+            <p class="small mb-2">{% tr "Your marks are saved on this device. Log in to keep them in your account and get a share link." "আপনার মার্কগুলো এই ডিভাইসে সেভ আছে। অ্যাকাউন্টে রাখতে ও শেয়ার লিংক পেতে লগইন করুন।" %}</p>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'login' %}?next={{ request.path|urlencode }}"><i class="bi bi-box-arrow-in-right me-1"></i>{% tr "Log in" "লগইন" %}</a>
+            <button type="button" class="btn btn-link btn-sm text-danger" data-reset-local>{% tr "Clear my marks" "মার্ক মুছুন" %}</button>
+            {% endif %}
+        </div>
         <div class="g-panel">
             <h2 class="g-panel-title"><span class="g-icon"><i class="bi bi-bar-chart-steps"></i></span>{% tr "By division" "বিভাগ অনুযায়ী" %}</h2>
             {% for row in division_progress %}
@@ -58,16 +122,15 @@
                 <div class="slim-progress" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ row.percent }}%"></span></div>
             </div>
             {% endfor %}
-            <a class="btn btn-primary w-100 mt-4" href="{% url 'districts' %}"><i class="bi bi-signpost-split me-1"></i>{% tr "Find your next district" "পরের জেলা খুঁজুন" %}</a>
+            <a class="btn btn-outline-primary w-100 mt-4" href="{% url 'districts' %}"><i class="bi bi-signpost-split me-1"></i>{% tr "Find your next district" "পরের জেলা খুঁজুন" %}</a>
         </div>
     </div>
 </div>
+</div>
 
-{{ map_points|json_script:"visited-map-data" }}
-<span id="visited-map-lang" data-lang="{{ active_language }}" hidden></span>
+{{ map_config|json_script:"travel-map-config" }}
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="{% static 'js/my-bangladesh.js' %}" defer></script>
+<script src="{% static 'js/travel-map.js' %}" defer></script>
 {% endblock %}
