@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static cholo_i18n %}
 
-{% block title %}{% tr "Spot map" "স্পট ম্যাপ" %} | Cholo Bd{% endblock %}
+{% block title %}{% tr "Find places" "জায়গা খুঁজুন" %} | Cholo Bd{% endblock %}
 {% block meta_description %}{% tr "Explore tour spots across all 64 districts of Bangladesh on one map. Search, filter by type and open each district guide." "বাংলাদেশের ৬৪ জেলার দর্শনীয় স্থান এক ম্যাপে দেখুন। খুঁজুন, ধরন অনুযায়ী ফিল্টার করুন, জেলা গাইড দেখুন।" %}{% endblock %}
 
 {% block main_class %}container py-4 guide-page{% endblock %}
@@ -11,17 +11,18 @@
 
 {% block content %}
 <div data-spot-map data-lang="{{ active_language }}">
+{% include "guides/_maps_tabs.html" %}
 <section class="guide-hero guide-hero-compact">
     <div class="hero-split">
         <div>
             <span class="guide-eyebrow"><i class="bi bi-pin-map"></i>{% tr "Explore" "ঘুরে দেখুন" %}</span>
-            <h1>{% tr "Spot map" "স্পট ম্যাপ" %}</h1>
+            <h1>{% tr "Find places to visit" "ঘোরার জায়গা খুঁজুন" %}</h1>
             <p>{% tr "Every tour spot on one map. Tap a district to zoom in and see its places, or search by name." "সব দর্শনীয় স্থান এক ম্যাপে। জেলায় চাপ দিয়ে জুম করুন ও জায়গাগুলো দেখুন, অথবা নাম দিয়ে খুঁজুন।" %}</p>
             <div class="hero-kpis">
                 <span class="hero-kpi"><strong data-kpi-spots>–</strong>{% tr "spots" "স্পট" %}</span>
                 <span class="hero-kpi"><strong data-kpi-districts>–</strong>{% tr "districts covered" "জেলায়" %}</span>
                 {% if user.is_authenticated %}<span class="hero-kpi"><strong data-kpi-mine>–</strong>{% tr "visited by you" "আপনি ঘুরেছেন" %}</span>{% endif %}
-                <a class="btn btn-light btn-sm" href="{% url 'my_bangladesh' %}"><i class="bi bi-palette me-1"></i>{% tr "Make your travel map" "নিজের ভ্রমণ ম্যাপ বানান" %}</a>
+                
             </div>
         </div>
     </div>

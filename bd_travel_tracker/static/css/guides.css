@@ -1770,3 +1770,36 @@ body.theme-dark .map-stage {
 .spot-finder-history li:last-child { border-bottom: 0; }
 .spot-finder-history-who { display: flex; flex-direction: column; min-width: 0; }
 .spot-finder-history-cost { font-weight: 700; white-space: nowrap; }
+
+/* Shared tabs across the Maps pages */
+.maps-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .6rem;
+}
+.maps-tab {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .7rem .9rem;
+    border: 1px solid var(--g-line, #dfe7e1);
+    border-radius: 14px;
+    background: var(--g-surface, #fff);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.maps-tab:hover { border-color: #2a7a4f; color: inherit; }
+.maps-tab.active { border-color: #1d5c3b; box-shadow: inset 0 -3px 0 #1d5c3b; background: rgba(29, 92, 59, .06); }
+.maps-tab strong { display: block; font-size: .95rem; }
+.maps-tab small { display: block; color: var(--g-muted, #6b7a70); font-size: .78rem; line-height: 1.3; }
+.maps-tab-icon {
+    display: inline-grid; place-items: center; flex-shrink: 0;
+    width: 2.3rem; height: 2.3rem; border-radius: 12px;
+    background: rgba(29, 92, 59, .1); color: #1d5c3b; font-size: 1.1rem;
+}
+.maps-tab.active .maps-tab-icon { background: #1d5c3b; color: #fff; }
+@media (max-width: 767.98px) {
+    .maps-tabs { grid-template-columns: 1fr; }
+    .maps-tab small { font-size: .74rem; }
+}

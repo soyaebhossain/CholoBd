@@ -11,10 +11,11 @@
 
 {% block content %}
 <div data-travel-map data-lang="{{ active_language }}">
+{% include "guides/_maps_tabs.html" %}
 <section class="guide-hero">
     <div class="hero-split">
         <div>
-            <span class="guide-eyebrow"><i class="bi bi-palette"></i>{% tr "Map studio" "ম্যাপ স্টুডিও" %}</span>
+            <span class="guide-eyebrow"><i class="bi bi-palette"></i>{% tr "Your personal map" "আপনার নিজের ম্যাপ" %}</span>
             <h1>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</h1>
             <p>{% tr "Tap a district and choose how well you know it. Add a photo for each place, then download your map as an image or share a link." "জেলায় চাপ দিয়ে বেছে নিন কতটা ঘুরেছেন। প্রতিটি জায়গার ছবি দিন, তারপর ম্যাপটি ছবি হিসেবে ডাউনলোড বা লিংক শেয়ার করুন।" %}</p>
             <div class="hero-kpis">

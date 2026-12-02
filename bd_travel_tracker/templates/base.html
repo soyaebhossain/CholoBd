@@ -49,16 +49,16 @@
                     <a class="nav-link dropdown-toggle{% if request.resolver_match.url_name == 'travel_map' or request.resolver_match.url_name == 'my_bangladesh' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-geo-alt me-1"></i>{% tr "Maps" "ম্যাপ" %}</a>
                     <ul class="dropdown-menu maps-menu">
                         <li><a class="dropdown-item maps-menu-item" href="{% url 'travel_map' %}">
-                            <span class="maps-menu-icon"><i class="bi bi-pin-map"></i></span>
-                            <span><strong>{% tr "Spot map" "স্পট ম্যাপ" %}</strong><small>{% tr "Find tour spots by division and district" "বিভাগ ও জেলা ধরে দর্শনীয় স্থান খুঁজুন" %}</small></span>
+                            <span class="maps-menu-icon"><i class="bi bi-compass"></i></span>
+                            <span><strong>{% tr "Find places" "জায়গা খুঁজুন" %}</strong><small>{% tr "Where can I go? All spots on a map" "কোথায় যাবো? সব স্পট ম্যাপে" %}</small></span>
                         </a></li>
                         <li><a class="dropdown-item maps-menu-item" href="{% url 'trip_planner' %}#spot-finder">
                             <span class="maps-menu-icon"><i class="bi bi-cash-coin"></i></span>
-                            <span><strong>{% tr "Spot cost finder" "স্পটের খরচ" %}</strong><small>{% tr "Plan cost and latest visits for any spot" "যেকোনো স্পটের খরচ আর সাম্প্রতিক ভ্রমণ" %}</small></span>
+                            <span><strong>{% tr "Check the cost" "খরচ দেখুন" %}</strong><small>{% tr "How much will it cost? Real costs from travelers" "কত খরচ হবে? ভ্রমণকারীদের আসল খরচ" %}</small></span>
                         </a></li>
                         <li><a class="dropdown-item maps-menu-item" href="{% url 'my_bangladesh' %}">
-                            <span class="maps-menu-icon"><i class="bi bi-check2-circle"></i></span>
-                            <span><strong>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</strong><small>{% tr "See the districts you have visited" "আপনার ঘোরা জেলাগুলো দেখুন" %}</small></span>
+                            <span class="maps-menu-icon"><i class="bi bi-palette"></i></span>
+                            <span><strong>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</strong><small>{% tr "Where have I been? Colour it and share" "কোথায় ঘুরেছি? রং করে শেয়ার করুন" %}</small></span>
                         </a></li>
                     </ul>
                 </li>
@@ -186,7 +186,7 @@
                 <h2>{% tr "Explore" "ঘুরে দেখুন" %}</h2>
                 <a href="{% url 'districts' %}">{% tr "64 district guide" "৬৪ জেলা গাইড" %}</a>
                 <a href="{% url 'trip_planner' %}">{% tr "Trip planner" "ট্রিপ প্ল্যানার" %}</a>
-                <a href="{% url 'travel_map' %}">{% tr "Spot map" "স্পট ম্যাপ" %}</a>
+                <a href="{% url 'travel_map' %}">{% tr "Find places" "জায়গা খুঁজুন" %}</a>
                 <a href="{% url 'my_bangladesh' %}">{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</a>
             </nav>
             <nav class="site-footer-col" aria-label="{% tr 'Travelers' 'ভ্রমণকারী' %}">

@@ -113,13 +113,13 @@
                 <span class="tool-icon"><i class="bi bi-map"></i></span>
                 <span class="tool-badge">{% tr "New" "নতুন" %}</span>
                 <h3>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</h3>
-                <p>{% tr "See which districts you have visited and share your progress." "কোন কোন জেলা ঘুরেছেন দেখুন, অগ্রগতি শেয়ার করুন।" %}</p>
+                <p>{% tr "Where have I been? Colour your districts and share." "কোথায় ঘুরেছি? জেলাগুলো রং করে শেয়ার করুন।" %}</p>
                 <span class="tool-link">{% tr "Open" "খুলুন" %} <i class="bi bi-arrow-right"></i></span>
             </a>
             <a class="tool-card" href="{% url 'travel_map' %}">
                 <span class="tool-icon"><i class="bi bi-globe-central-south-asia"></i></span>
-                <h3>{% tr "Spot map" "স্পট ম্যাপ" %}</h3>
-                <p>{% tr "Browse tour spots by division, district and upazila." "বিভাগ, জেলা ও উপজেলা ধরে স্পট খুঁজুন।" %}</p>
+                <h3>{% tr "Find places" "জায়গা খুঁজুন" %}</h3>
+                <p>{% tr "Where can I go? See every tour spot on one map." "কোথায় যাবো? সব দর্শনীয় স্থান এক ম্যাপে দেখুন।" %}</p>
                 <span class="tool-link">{% tr "Open" "খুলুন" %} <i class="bi bi-arrow-right"></i></span>
             </a>
             <a class="tool-card" href="{% if user.is_authenticated %}{% url 'trip_create' %}{% else %}{% url 'account_entry' %}{% endif %}">
