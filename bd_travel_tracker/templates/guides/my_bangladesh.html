@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static cholo_i18n %}
 
-{% block title %}{% tr "My Bangladesh map" "আমার বাংলাদেশ ম্যাপ" %} | Cholo Bd{% endblock %}
+{% block title %}{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %} | Cholo Bd{% endblock %}
 
 {% block main_class %}container py-4 guide-page{% endblock %}
 {% block extra_head %}
@@ -14,8 +14,8 @@
     <div class="hero-split">
         <div>
             <span class="guide-eyebrow"><i class="bi bi-map"></i>{% tr "Travel progress" "ভ্রমণ অগ্রগতি" %}</span>
-            <h1>{% tr "My Bangladesh" "আমার বাংলাদেশ" %}</h1>
-            <p>{% tr "Every district you log a trip to lights up on the map. How much of Bangladesh have you seen?" "যে জেলায় ট্রিপ লগ করবেন, ম্যাপে সেটি জ্বলে উঠবে। বাংলাদেশের কতটা দেখেছেন?" %}</p>
+            <h1>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</h1>
+            <p>{% tr "Your personal map: every district you log a trip to lights up. Looking for places to visit? Use the Spot map." "আপনার নিজের ম্যাপ: যে জেলায় ট্রিপ লগ করবেন সেটি জ্বলে উঠবে। ঘোরার জায়গা খুঁজতে স্পট ম্যাপ দেখুন।" %}</p>
             <div class="hero-kpis">
                 <span class="hero-kpi"><strong>{% num visited_count %}/{% num total_districts %}</strong>{% tr "districts" "জেলা" %}</span>
                 <span class="hero-kpi"><strong>{% num divisions_touched %}/{% num total_divisions %}</strong>{% tr "divisions" "বিভাগ" %}</span>

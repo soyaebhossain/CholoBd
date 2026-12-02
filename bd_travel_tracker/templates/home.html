@@ -32,16 +32,16 @@
                     <div class="hero-actions d-flex flex-wrap gap-3 mt-3">
                         <a href="{% url 'trip_planner' %}" class="btn btn-light btn-lg"><i class="bi bi-calendar2-week me-2"></i>{% tr "Plan a trip" "ট্রিপ প্ল্যান করুন" %}</a>
                         {% if user.is_authenticated %}
-                        <a href="{% url 'my_bangladesh' %}" class="btn btn-outline-light btn-lg"><i class="bi bi-map me-2"></i>{% tr "My Bangladesh map" "আমার বাংলাদেশ ম্যাপ" %}</a>
+                        <a href="{% url 'my_bangladesh' %}" class="btn btn-outline-light btn-lg"><i class="bi bi-map me-2"></i>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</a>
                         {% else %}
                         <a href="{% url 'account_entry' %}" class="btn btn-outline-light btn-lg"><i class="bi bi-person-plus me-2"></i>{% tr "Login / Sign up" "লগইন / সাইন আপ" %}</a>
                         {% endif %}
                     </div>
                     <dl class="hero-stats mt-4">
                         <div><dt>{% num 64 %}</dt><dd>{% tr "districts" "জেলা" %}</dd></div>
-                        <div><dt>{% num spot_count %}</dt><dd>{% tr "tour spots" "দর্শনীয় স্থান" %}</dd></div>
-                        <div><dt>{% num traveler_count %}</dt><dd>{% tr "travelers" "ভ্রমণকারী" %}</dd></div>
-                        <div><dt>{% num total_trips %}</dt><dd>{% tr "trips logged" "ট্রিপ লগ" %}</dd></div>
+                        <div><dt>{% num spot_count %}+</dt><dd>{% tr "tour spots" "দর্শনীয় স্থান" %}</dd></div>
+                        <div><dt>{% num upazila_count %}</dt><dd>{% tr "upazilas" "উপজেলা" %}</dd></div>
+                        <div><dt>{% num division_count %}</dt><dd>{% tr "divisions" "বিভাগ" %}</dd></div>
                     </dl>
                 </div>
             </div>
@@ -76,13 +76,13 @@
             <a class="tool-card" href="{% url 'my_bangladesh' %}">
                 <span class="tool-icon"><i class="bi bi-map"></i></span>
                 <span class="tool-badge">{% tr "New" "নতুন" %}</span>
-                <h3>{% tr "My Bangladesh map" "আমার বাংলাদেশ ম্যাপ" %}</h3>
+                <h3>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</h3>
                 <p>{% tr "See which districts you have visited and share your progress." "কোন কোন জেলা ঘুরেছেন দেখুন, অগ্রগতি শেয়ার করুন।" %}</p>
                 <span class="tool-link">{% tr "Open" "খুলুন" %} <i class="bi bi-arrow-right"></i></span>
             </a>
             <a class="tool-card" href="{% url 'travel_map' %}">
                 <span class="tool-icon"><i class="bi bi-globe-central-south-asia"></i></span>
-                <h3>{% tr "Explore spot map" "স্পট ম্যাপ" %}</h3>
+                <h3>{% tr "Spot map" "স্পট ম্যাপ" %}</h3>
                 <p>{% tr "Browse tour spots by division, district and upazila." "বিভাগ, জেলা ও উপজেলা ধরে স্পট খুঁজুন।" %}</p>
                 <span class="tool-link">{% tr "Open" "খুলুন" %} <i class="bi bi-arrow-right"></i></span>
             </a>
@@ -149,12 +149,14 @@
             </article>
         </div>
 
+        {% if total_trips >= 20 %}
         <div class="stats-band">
             <div><strong>{% num total_trips %}</strong><span>{% tr "trips logged" "ট্রিপ লগ" %}</span></div>
             <div><strong>{% num explored_districts %}</strong><span>{% tr "districts explored" "জেলা ঘোরা হয়েছে" %}</span></div>
             <div><strong>{% num spots_visited %}</strong><span>{% tr "spots visited" "স্পট ভিজিট" %}</span></div>
             <div><strong>Tk {{ total_spent|floatformat:0|intcomma }}</strong><span>{% tr "spent by travelers" "ভ্রমণকারীদের খরচ" %}</span></div>
         </div>
+        {% endif %}
     </div>
 </section>
 
@@ -163,19 +165,11 @@
     <div class="container">
         <div class="row align-items-center g-4">
             <div class="col-lg-8">
-                <h2 class="cta-title">বাংলাদেশে ঘোরাঘুরি করে নিন!</h2>
-                <p class="cta-subtitle">{% tr "Start tracking your journey today." "আজই আপনার ভ্রমণ ট্র্যাক করা শুরু করুন।" %}</p>
+                <h2 class="cta-title">{% tr "Ready for your next trip?" "পরের ট্রিপের জন্য তৈরি?" %}</h2>
+                <p class="cta-subtitle">{% tr "Build a plan in a minute, or ask fellow travelers for tips." "এক মিনিটে প্ল্যান বানান, অথবা অন্য ভ্রমণকারীদের কাছে টিপস নিন।" %}</p>
                 <div class="d-flex flex-wrap gap-2 cta-actions">
-                    {% if user.is_authenticated %}
-                    <a href="{% url 'community_join' %}" class="btn btn-primary btn-lg px-4" data-community-entry><i class="bi bi-people me-2"></i>{% tr "Join Community" "কমিউনিটিতে যোগ দিন" %}</a>
-                    {% else %}
-                    <a href="{% url 'community_join' %}" class="btn btn-primary btn-lg px-4" data-community-entry><i class="bi bi-people me-2"></i>{% tr "Join Community" "কমিউনিটিতে যোগ দিন" %}</a>
-                    {% endif %}
-                    {% if user.is_authenticated %}
-                    <a href="{% url 'destinations' %}" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-compass me-2"></i>{% tr "Explore Bangladesh" "বাংলাদেশ ঘুরে দেখুন" %}</a>
-                    {% else %}
-                    <a href="{% url 'districts' %}" class="btn btn-outline-primary btn-lg px-4"><i class="bi bi-signpost-split me-2"></i>{% tr "Where to go" "কোথায় যাবেন" %}</a>
-                    {% endif %}
+                    <a href="{% url 'trip_planner' %}" class="btn btn-primary btn-lg px-4"><i class="bi bi-calendar2-week me-2"></i>{% tr "Plan a trip" "ট্রিপ প্ল্যান করুন" %}</a>
+                    <a href="{% url 'community_join' %}" class="btn btn-outline-primary btn-lg px-4" data-community-entry><i class="bi bi-people me-2"></i>{% tr "Join Community" "কমিউনিটিতে যোগ দিন" %}</a>
                 </div>
             </div>
             <div class="col-lg-4">
@@ -195,71 +189,8 @@
     </div>
 </section>
 
-<section class="brand-footer-section">
-    <div class="brand-footer-main">
-        <div class="container brand-footer-container">
-            <div class="brand-footer-top">
-                <div class="brand-footer-block">
-                    <h4>{% tr "Travel Data Snapshot" "ভ্রমণ ডেটা এক নজরে" %}</h4>
-                    <div class="brand-footer-link-grid">
-                        <div>
-                            <h5>{% tr "Top Districts" "শীর্ষ জেলা" %}</h5>
-                            <ul>
-                                {% for row in top_districts_footer %}
-                                <li>{{ row.district__name }} ({{ row.total }})</li>
-                                {% empty %}
-                                <li>No trip data yet</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                        <div>
-                            <h5>{% tr "Top Spots" "শীর্ষ স্পট" %}</h5>
-                            <ul>
-                                {% for row in top_spots_footer %}
-                                <li>{{ row.spot__name }} ({{ row.total }})</li>
-                                {% empty %}
-                                <li>No spot history yet</li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                        <div>
-                            <h5>{% tr "Master Dataset" "ডেটাসেট" %}</h5>
-                            <ul>
-                                <li>{{ division_count|intcomma }} Divisions</li>
-                                <li>{{ district_count|intcomma }} Districts</li>
-                                <li>{{ upazila_count|intcomma }} Upazilas</li>
-                                <li>{{ spot_count|intcomma }} Tour Spots</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="brand-socials">
-                        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-                        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-                        <a href="#" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
-                        <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
-                    </div>
-                </div>
-
-                <div class="brand-footer-news">
-                    <h5>{% tr "Get Tracker Updates" "আপডেট পান" %}</h5>
-                    <form class="brand-subscribe-form" action="#" method="get">
-                        <input type="email" placeholder="Your email here" aria-label="Email address">
-                        <button type="button">Subscribe</button>
-                    </form>
-                    <p class="small mb-0">Feature updates, new spot imports, and travel insights for your account.</p>
-                </div>
-            </div>
-
-            <div class="brand-footer-bottom">
-                <span><i class="bi bi-c-circle me-1"></i>{{ current_year }} Cholo Bd</span>
-                <span><i class="bi bi-stars me-1"></i>Explore Bangladesh with smarter trip tracking</span>
-            </div>
-        </div>
-    </div>
-</section>
 
 {% endblock %}
 
-{% block global_footer %}{% endblock %}
 
 

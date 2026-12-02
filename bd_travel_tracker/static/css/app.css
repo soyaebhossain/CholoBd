@@ -2682,3 +2682,129 @@ html[lang="bn"] body {
     font-weight: 800;
     letter-spacing: -0.02em;
 }
+
+/* Site-wide footer */
+.site-footer {
+    margin-top: 3rem;
+    padding: 3.5rem 0 1.5rem;
+    background: linear-gradient(160deg, #0f2f1e 0%, #14432b 100%);
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.site-footer-grid {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 2rem;
+}
+
+.site-footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+    color: #ffffff;
+    font-size: 1.35rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.site-footer-logo:hover {
+    color: #ffffff;
+}
+
+.site-footer-brand p {
+    max-width: 340px;
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.site-footer-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.site-footer-col h2 {
+    margin: 0 0 0.35rem;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.site-footer-col a {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.92rem;
+    text-decoration: none;
+}
+
+.site-footer-col a:hover {
+    color: #ffffff;
+}
+
+.site-footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 767.98px) {
+    .site-footer-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .site-footer-brand {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Maps dropdown */
+.maps-menu {
+    min-width: 300px;
+    padding: 0.5rem;
+    border: 1px solid var(--app-border);
+    border-radius: 14px;
+    box-shadow: var(--app-shadow-md);
+}
+
+.maps-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    white-space: normal;
+}
+
+.maps-menu-item strong {
+    display: block;
+    font-size: 0.95rem;
+}
+
+.maps-menu-item small {
+    display: block;
+    color: var(--app-muted);
+    font-size: 0.8rem;
+}
+
+.maps-menu-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 9px;
+    background: rgba(37, 95, 61, 0.1);
+    color: var(--app-primary);
+}
+
+.app-main.p-0 + .site-footer {
+    margin-top: 0;
+}

@@ -47,9 +47,15 @@
                 <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'trip_planner' %} active{% endif %}" href="{% url 'trip_planner' %}"><i class="bi bi-calendar2-week me-1"></i>{% tr "Trip Planner" "ট্রিপ প্ল্যানার" %}</a></li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle{% if request.resolver_match.url_name == 'travel_map' or request.resolver_match.url_name == 'my_bangladesh' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-geo-alt me-1"></i>{% tr "Maps" "ম্যাপ" %}</a>
-                    <ul class="dropdown-menu account-dropdown">
-                        <li><a class="dropdown-item" href="{% url 'travel_map' %}"><span class="item-icon"><i class="bi bi-globe-central-south-asia"></i></span>{% tr "Explore Map" "স্পট ম্যাপ" %}</a></li>
-                        <li><a class="dropdown-item" href="{% url 'my_bangladesh' %}"><span class="item-icon"><i class="bi bi-map"></i></span>{% tr "My Bangladesh (visited)" "আমার বাংলাদেশ (ঘোরা জেলা)" %}</a></li>
+                    <ul class="dropdown-menu maps-menu">
+                        <li><a class="dropdown-item maps-menu-item" href="{% url 'travel_map' %}">
+                            <span class="maps-menu-icon"><i class="bi bi-pin-map"></i></span>
+                            <span><strong>{% tr "Spot map" "স্পট ম্যাপ" %}</strong><small>{% tr "Find tour spots by division and district" "বিভাগ ও জেলা ধরে দর্শনীয় স্থান খুঁজুন" %}</small></span>
+                        </a></li>
+                        <li><a class="dropdown-item maps-menu-item" href="{% url 'my_bangladesh' %}">
+                            <span class="maps-menu-icon"><i class="bi bi-check2-circle"></i></span>
+                            <span><strong>{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</strong><small>{% tr "See the districts you have visited" "আপনার ঘোরা জেলাগুলো দেখুন" %}</small></span>
+                        </a></li>
                     </ul>
                 </li>
                 <li class="nav-item"><a class="nav-link{% if request.path|slice:':11' == '/community/' %} active{% endif %}" href="{% url 'community_join' %}" data-community-entry{% if request.path|slice:':11' == '/community/' %} aria-current="page"{% endif %}><i class="bi bi-people me-1"></i>{% tr "Community" "কমিউনিটি" %}</a></li>
@@ -145,36 +151,41 @@
 </main>
 
 {% block global_footer %}
-<footer class="app-footer">
+<footer class="site-footer">
     <div class="container">
-        <div class="app-footer-top">
-            <div class="app-footer-brand">
-                <i class="bi bi-map-fill me-2"></i>
-                Cholo Bd
+        <div class="site-footer-grid">
+            <div class="site-footer-brand">
+                <a href="{% url 'home' %}" class="site-footer-logo"><i class="bi bi-map-fill"></i>Cholo Bd</a>
+                <p>{% tr "Discover all 64 districts, plan trips with a budget, and keep every journey in one place." "৬৪ জেলা খুঁজুন, বাজেটসহ ট্রিপ প্ল্যান করুন, আর প্রতিটি ভ্রমণ এক জায়গায় রাখুন।" %}</p>
             </div>
-            <div class="app-footer-links">
-                <a href="{% url 'home' %}"><i class="bi bi-house-door me-1"></i>{% tr "Home" "হোম" %}</a>
-                <a href="{% url 'districts' %}"><i class="bi bi-signpost-split me-1"></i>{% tr "64 Districts" "৬৪ জেলা" %}</a>
-                <a href="{% url 'trip_planner' %}"><i class="bi bi-calendar2-week me-1"></i>{% tr "Trip Planner" "ট্রিপ প্ল্যানার" %}</a>
-                <a href="{% url 'travel_map' %}"><i class="bi bi-geo-alt me-1"></i>{% tr "Explore Map" "স্পট ম্যাপ" %}</a>
+            <nav class="site-footer-col" aria-label="{% tr 'Explore' 'ঘুরে দেখুন' %}">
+                <h2>{% tr "Explore" "ঘুরে দেখুন" %}</h2>
+                <a href="{% url 'districts' %}">{% tr "64 district guide" "৬৪ জেলা গাইড" %}</a>
+                <a href="{% url 'trip_planner' %}">{% tr "Trip planner" "ট্রিপ প্ল্যানার" %}</a>
+                <a href="{% url 'travel_map' %}">{% tr "Spot map" "স্পট ম্যাপ" %}</a>
+                <a href="{% url 'my_bangladesh' %}">{% tr "My travel map" "আমার ভ্রমণ ম্যাপ" %}</a>
+            </nav>
+            <nav class="site-footer-col" aria-label="{% tr 'Travelers' 'ভ্রমণকারী' %}">
+                <h2>{% tr "Travelers" "ভ্রমণকারী" %}</h2>
                 {% if user.is_authenticated %}
-                <a href="{% url 'my_trips' %}"><i class="bi bi-journal-check me-1"></i>{% tr "Trips" "ট্রিপ" %}</a>
+                <a href="{% url 'my_trips' %}">{% tr "My trips" "আমার ট্রিপ" %}</a>
                 {% else %}
-                <a href="{% url 'login' %}"><i class="bi bi-journal-check me-1"></i>{% tr "Trips" "ট্রিপ" %}</a>
+                <a href="{% url 'register' %}">{% tr "Create account" "অ্যাকাউন্ট তৈরি" %}</a>
                 {% endif %}
-                <a href="{% url 'community_join' %}" data-community-entry><i class="bi bi-people me-1"></i>{% tr "Community" "কমিউনিটি" %}</a>
-                <a href="{% url 'help_center' %}"><i class="bi bi-question-circle me-1"></i>{% tr "Help" "সাহায্য" %}</a>
-                <a href="{% url 'safety' %}"><i class="bi bi-shield-check me-1"></i>{% tr "Safety" "নিরাপত্তা" %}</a>
-            </div>
+                <a href="{% url 'community_join' %}" data-community-entry>{% tr "Community" "কমিউনিটি" %}</a>
+                <a href="{% url 'help_center' %}">{% tr "Help center" "সাহায্য" %}</a>
+                <a href="{% url 'safety' %}">{% tr "Travel safety" "ভ্রমণ নিরাপত্তা" %}</a>
+            </nav>
+            <nav class="site-footer-col" aria-label="{% tr 'Company' 'প্রতিষ্ঠান' %}">
+                <h2>{% tr "Company" "প্রতিষ্ঠান" %}</h2>
+                <a href="{% url 'about' %}">{% tr "About us" "আমাদের সম্পর্কে" %}</a>
+                <a href="{% url 'privacy' %}">{% tr "Privacy policy" "গোপনীয়তা নীতি" %}</a>
+                <a href="{% url 'terms' %}">{% tr "Terms of use" "ব্যবহারের শর্তাবলি" %}</a>
+            </nav>
         </div>
-        <div class="app-footer-meta">
-            <span><i class="bi bi-shield-check me-1"></i>{% tr "Clean and secure trip tracking" "নিরাপদ ট্রিপ ট্র্যাকিং" %}</span>
-            <span><i class="bi bi-geo me-1"></i>{% tr "All 64 districts covered" "৬৪ জেলার পূর্ণ কভারেজ" %}</span>
-        </div>
-        <div class="app-footer-policy-links" aria-label="Company and legal links">
-            <a href="{% url 'about' %}">{% tr "About" "আমাদের সম্পর্কে" %}</a>
-            <a href="{% url 'privacy' %}">{% tr "Privacy" "গোপনীয়তা" %}</a>
-            <a href="{% url 'terms' %}">{% tr "Terms" "শর্তাবলি" %}</a>
+        <div class="site-footer-bottom">
+            <span>© {% now "Y" %} Cholo Bd. {% tr "Made for travelers in Bangladesh." "বাংলাদেশের ভ্রমণকারীদের জন্য তৈরি।" %}</span>
+            <span><i class="bi bi-shield-check me-1"></i>{% tr "Emergency: call 999" "জরুরি প্রয়োজনে: ৯৯৯" %}</span>
         </div>
     </div>
 </footer>

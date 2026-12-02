@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static cholo_i18n %}
 
-{% block title %}Bangladesh Travel Map | Cholo Bd{% endblock %}
+{% block title %}{% tr "Spot map" "স্পট ম্যাপ" %} | Cholo Bd{% endblock %}
 
 {% block extra_head %}
 <link
@@ -14,8 +14,8 @@
 
 {% block content %}
 <section class="app-page-header mb-4">
-    <h1 class="h3 mb-1"><i class="bi bi-globe-central-south-asia me-2"></i>Bangladesh Travel Map</h1>
-    <p class="text-muted mb-0">Use quick filters to inspect spots and recent visit history. Your total trips: {{ trip_count }}</p>
+    <h1 class="h3 mb-1"><i class="bi bi-pin-map me-2"></i>{% tr "Spot map" "স্পট ম্যাপ" %}</h1>
+    <p class="text-muted mb-0">{% tr "Find tour spots by division, district and upazila, and see how often travelers visit them." "বিভাগ, জেলা ও উপজেলা ধরে দর্শনীয় স্থান খুঁজুন, কতজন ঘুরেছেন দেখুন।" %} <a href="{% url 'my_bangladesh' %}">{% tr "See your own travel map" "আপনার ভ্রমণ ম্যাপ দেখুন" %}</a></p>
 </section>
 
 <div
