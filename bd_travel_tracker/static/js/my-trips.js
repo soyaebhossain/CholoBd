@@ -503,9 +503,11 @@
         if (window.L && routeMapNode && typeof destination.lat === "number" && typeof destination.lng === "number") {
             try {
                 map = L.map(routeMapNode).setView([destination.lat, destination.lng], 9);
-                const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                const tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
                     maxZoom: 18,
-                    attribution: "&copy; OpenStreetMap contributors",
+                    attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+                    // OSM tiles need a Referer; the site default (same-origin) sends none and gets 403.
+                    referrerPolicy: "strict-origin-when-cross-origin",
                 });
 
                 tileLayer.on("load", function () {
@@ -679,9 +681,11 @@
         }
 
         const map = L.map(mapNode).setView([23.685, 90.3563], 7);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 18,
-            attribution: "&copy; OpenStreetMap contributors",
+            attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+            // OSM tiles need a Referer; the site default (same-origin) sends none and gets 403.
+            referrerPolicy: "strict-origin-when-cross-origin",
         }).addTo(map);
 
         let marker = null;
