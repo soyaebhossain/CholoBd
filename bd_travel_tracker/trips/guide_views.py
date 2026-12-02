@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_POST
 
 from .context_processors import LANGUAGE_SESSION_KEY, SUPPORTED_LANGUAGES
@@ -564,3 +565,120 @@ def set_language(request, code):
     if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         next_url = "/"
     return redirect(next_url)
+
+
+# ---------- Spot map ----------
+SPOT_GROUPS = OrderedDict(
+    [
+        ("nature", {"label_en": "Nature", "label_bn": "প্রকৃতি", "icon": "bi-tree", "color": "#1f8a4c"}),
+        ("water", {"label_en": "Beach and water", "label_bn": "সৈকত ও জলাশয়", "icon": "bi-water", "color": "#2b7bd6"}),
+        ("history", {"label_en": "History", "label_bn": "ইতিহাস", "icon": "bi-bank", "color": "#b5651d"}),
+        ("culture", {"label_en": "Culture and faith", "label_bn": "সংস্কৃতি ও ধর্ম", "icon": "bi-building", "color": "#8e44ad"}),
+        ("stay", {"label_en": "Hotels and stays", "label_bn": "হোটেল ও থাকার জায়গা", "icon": "bi-house", "color": "#c98a12"}),
+        ("leisure", {"label_en": "Parks and leisure", "label_bn": "পার্ক ও বিনোদন", "icon": "bi-balloon", "color": "#d6336c"}),
+        ("other", {"label_en": "Other places", "label_bn": "অন্যান্য", "icon": "bi-geo-alt", "color": "#5b6b60"}),
+    ]
+)
+
+_GROUP_KEYWORDS = [
+    ("water", ("beach", "water", "lake", "river", "bay", "coast", "waterfall", "haor", "spring", "wetland", "সৈকত", "বিচ", "লেক", "নদী", "ঝর্ণা", "জলপ্রপাত", "হাওর", "দ্বীপ")),
+    ("history", ("historic", "ruins", "monument", "memorial", "fort", "castle", "archaeolog", "palace", "manor", "tomb", "কেল্লা", "দুর্গ", "প্রাসাদ", "জমিদার", "মঞ্জিল", "রাজবাড়ি", "বিহার", "স্মৃতি", "ধ্বংসাবশেষ")),
+    ("culture", ("museum", "gallery", "artwork", "worship", "mosque", "temple", "church", "shrine", "mazar", "মসজিদ", "মন্দির", "জাদুঘর", "মাজার", "গির্জা")),
+    ("leisure", ("park", "garden", "zoo", "theme", "picnic", "resort", "amusement", "playground", "পার্ক", "উদ্যান", "চিড়িয়াখানা", "রিসোর্ট")),
+    ("nature", ("natural", "peak", "hill", "wood", "forest", "tea", "cave", "viewpoint", "valley", "পাহাড়", "বন", "চা বাগান", "গুহা", "টিলা", "ভ্যালি", "জাতীয় উদ্যান")),
+]
+
+
+_CATEGORY_GROUPS = {
+    "hotel": "stay", "hostel": "stay", "guest_house": "stay", "motel": "stay", "apartment": "stay",
+    "chalet": "stay", "camp_site": "stay", "camp_pitch": "stay", "caravan_site": "stay", "alpine_hut": "stay",
+    "garden": "leisure", "park": "leisure", "theme_park": "leisure", "zoo": "leisure", "aquarium": "leisure",
+    "water_park": "leisure", "picnic_site": "leisure", "dog_park": "leisure",
+    "monument": "history", "memorial": "history", "archaeological_site": "history", "castle": "history",
+    "ruins": "history", "fort": "history",
+    "museum": "culture", "artwork": "culture", "gallery": "culture",
+    "beach": "water", "bay": "water", "waterfall": "water",
+    "nature_reserve": "nature", "peak": "nature", "viewpoint": "nature", "cliff": "nature",
+}
+
+
+def spot_group(category, name=""):
+    mapped = _CATEGORY_GROUPS.get((category or "").strip().lower())
+    if mapped:
+        return mapped
+    text = f"{category} {name}".lower()
+    for key, words in _GROUP_KEYWORDS:
+        if any(word in text for word in words):
+            return key
+    return "other"
+
+
+def _normalize_spot_name(name):
+    return " ".join((name or "").lower().split())
+
+
+@gzip_page
+def spot_map_data(request):
+    """Compact list of tour spots for the spot map, merged across duplicate districts."""
+    db_map = _db_district_map()
+    slug_by_district = {district_id: slug for slug, ids in db_map.items() for district_id in ids}
+    mine = set()
+    if request.user.is_authenticated:
+        mine = set(Trip.objects.filter(user=request.user).values_list("spot_id", flat=True))
+    rows = (
+        TourSpot.objects.values("id", "name", "category", "latitude", "longitude", "upazila__district_id", "upazila__name")
+        .annotate(visits=Count("trips"))
+        .order_by("name", "id")
+    )
+    merged = OrderedDict()
+    for row in rows:
+        slug = slug_by_district.get(row["upazila__district_id"])
+        if not slug:
+            continue
+        key = (slug, _normalize_spot_name(row["name"]))
+        lat = round(float(row["latitude"]), 4) if row["latitude"] is not None else None
+        lng = round(float(row["longitude"]), 4) if row["longitude"] is not None else None
+        if lat is not None and not (20.3 <= lat <= 26.8 and 87.8 <= lng <= 92.8):
+            lat = lng = None
+        entry = merged.get(key)
+        if entry is None:
+            merged[key] = [
+                row["id"],
+                row["name"],
+                slug,
+                lat,
+                lng,
+                row["visits"],
+                int(row["id"] in mine),
+                spot_group(row["category"], row["name"]),
+                row["upazila__name"] or "",
+            ]
+            continue
+        entry[5] += row["visits"]
+        entry[6] = int(entry[6] or row["id"] in mine)
+        if entry[3] is None and lat is not None:
+            entry[3], entry[4] = lat, lng
+    response = JsonResponse(
+        {"spots": list(merged.values())},
+        json_dumps_params={"ensure_ascii": False, "separators": (",", ":")},
+    )
+    response["Cache-Control"] = "private, max-age=120" if request.user.is_authenticated else "public, max-age=600"
+    return response
+
+
+def spot_map(request):
+    return render(
+        request,
+        "trips/map.html",
+        {
+            "spot_groups": [{"key": key, **meta} for key, meta in SPOT_GROUPS.items()],
+            "spot_map_config": {
+                "dataUrl": reverse("spot_map_data"),
+                "shapes": static("data/bd-districts.json"),
+                "names": _district_names(),
+                "divisions": {guide["slug"]: guide["division_en"] for guide in DISTRICT_GUIDES},
+                "groups": {key: {"en": meta["label_en"], "bn": meta["label_bn"], "color": meta["color"]} for key, meta in SPOT_GROUPS.items()},
+                "loggedIn": request.user.is_authenticated,
+            },
+        },
+    )

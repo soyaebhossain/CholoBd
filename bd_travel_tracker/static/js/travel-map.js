@@ -762,6 +762,8 @@
             });
     }
 
+    window.CholoMapCore = { loadShapes: loadShapes, buildSvg: buildSvg, toBanglaDigits: toBanglaDigits };
+
     document.querySelectorAll("[data-travel-map]").forEach(initStudio);
     document.querySelectorAll("[data-map-preview]").forEach(initPreview);
 })();

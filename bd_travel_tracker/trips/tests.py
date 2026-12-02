@@ -2192,6 +2192,34 @@ class TravelGuideTests(TestCase):
         self.assertEqual(response.context["upazila_count"], 495)
         self.assertTrue(response.context["hero_map_config"]["demo"])
 
+    def test_spot_map_merges_duplicates_and_marks_my_spots(self):
+        from .guide_views import spot_group
+        from .models import District, Division, TourSpot, Upazila
+
+        twin = District.objects.create(division=Division.objects.create(name="Sylhet"), name="Sylhet")
+        upazila = Upazila.objects.create(district=twin, name="Gowainghat")
+        TourSpot.objects.create(upazila=upazila, name="রাতারগুল", latitude=25.0, longitude=91.9)
+        TourSpot.objects.create(upazila=upazila, name="Lost Spot", latitude=51.5, longitude=0.1, category="hotel")
+        self._log_trip()
+        self.client.login(username="guide_user", password="pass-12345-guide")
+
+        page = self.client.get(reverse("travel_map"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'id="spot-map-config"')
+
+        spots = self.client.get(reverse("spot_map_data")).json()["spots"]
+        ratargul = [spot for spot in spots if spot[1] == "রাতারগুল"]
+        self.assertEqual(len(ratargul), 1)
+        self.assertEqual(ratargul[0][2], "sylhet")
+        self.assertEqual(ratargul[0][3:5], [25.0, 91.9])
+        self.assertEqual(ratargul[0][5], 1)
+        self.assertEqual(ratargul[0][6], 1)
+        lost = [spot for spot in spots if spot[1] == "Lost Spot"][0]
+        self.assertIsNone(lost[3])
+        self.assertEqual(lost[7], "stay")
+        self.assertEqual(spot_group("", "কক্সবাজার সমুদ্র সৈকত"), "water")
+        self.assertEqual(spot_group("castle"), "history")
+
     def test_trip_planner_builds_plan_and_budget(self):
         response = self.client.get(
             reverse("trip_planner"),

@@ -1239,3 +1239,229 @@ body.theme-dark .map-stage {
         width: 200px;
     }
 }
+
+/* ---------- Spot map ---------- */
+.guide-hero-compact {
+    padding-block: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.spot-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.9rem 1rem;
+}
+
+.spot-search {
+    position: relative;
+    flex: 1 1 260px;
+}
+
+.spot-search .bi {
+    position: absolute;
+    top: 50%;
+    left: 0.85rem;
+    color: var(--g-muted);
+    transform: translateY(-50%);
+}
+
+.spot-search .form-control {
+    padding-left: 2.3rem;
+    border-radius: 999px;
+}
+
+.spot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.spot-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--g-line);
+    border-radius: 999px;
+    background: var(--g-surface);
+    color: var(--g-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.spot-chip .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.spot-chip.active {
+    border-color: var(--g-brand);
+    background: var(--g-brand);
+    color: #fff;
+}
+
+.spot-map-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 31px;
+    margin-bottom: 0.6rem;
+}
+
+.spot-map-head [hidden] {
+    display: none !important;
+}
+
+.spot-map-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+    color: var(--g-muted);
+    font-size: 0.75rem;
+}
+
+.scale-bar {
+    width: 90px;
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #e6ebe8, #d4eedd, #a8dcbb, #6cc38f, #2f9a5c, #14663a);
+}
+
+.spot-stage {
+    overflow: hidden;
+    min-height: 420px;
+}
+
+.spot-stage .bd-map-svg {
+    max-width: 560px;
+    overflow: visible;
+}
+
+.spot-stage .bd-district {
+    vector-effect: non-scaling-stroke;
+}
+
+.spot-stage .bd-district.is-active {
+    stroke-width: 2.2;
+}
+
+.bd-district.is-dimmed {
+    opacity: 0.45;
+}
+
+.spot-dot {
+    cursor: pointer;
+    opacity: 0.85;
+}
+
+.spot-dot.is-mine {
+    stroke: #12261b;
+}
+
+.spot-dot:hover,
+.spot-dot.is-hot {
+    opacity: 1;
+    stroke: #12261b;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.4));
+}
+
+.spot-list-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: 760px;
+}
+
+.spot-list-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.spot-list-head [hidden] {
+    display: none !important;
+}
+
+.spot-list {
+    flex: 1;
+    margin: 0 -0.4rem;
+    padding: 0 0.4rem;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.spot-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.5rem;
+    border-radius: 10px;
+    color: var(--g-ink);
+    text-decoration: none;
+}
+
+.spot-list li + li .spot-item {
+    border-top: 1px solid var(--g-line);
+    border-radius: 0;
+}
+
+.spot-item:hover,
+.spot-item:focus-visible {
+    background: var(--g-brand-soft);
+    color: var(--g-ink);
+}
+
+.spot-item-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.spot-item-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.spot-item-body strong {
+    overflow: hidden;
+    font-size: 0.92rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spot-item-body small {
+    overflow: hidden;
+    color: var(--g-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spot-item-badges {
+    display: flex;
+    flex: none;
+    gap: 0.3rem;
+}
+
+@media (max-width: 991.98px) {
+    .spot-list-panel {
+        max-height: 520px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .spot-stage {
+        min-height: 320px;
+    }
+
+    .spot-map-scale {
+        display: none;
+    }
+}

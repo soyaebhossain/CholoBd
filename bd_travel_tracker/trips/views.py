@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model, login, logout, update_session_au
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import IntegrityError, OperationalError, ProgrammingError
-from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum, Value
+from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum
 from django.http import JsonResponse
 from django.urls import reverse
 from django.templatetags.static import static
@@ -3590,42 +3590,6 @@ def saved_spot_delete(request, saved_id):
     saved.delete()
     messages.success(request, "Saved spot removed.")
     return redirect("saved_spots")
-
-
-def travel_map(request):
-    spots_qs = TourSpot.objects.select_related("upazila__district__division").annotate(
-        total_visits=Count("trips"),
-    )
-    if request.user.is_authenticated:
-        spots_qs = spots_qs.annotate(my_visits=Count("trips", filter=Q(trips__user=request.user)))
-    else:
-        spots_qs = spots_qs.annotate(my_visits=Value(0, output_field=IntegerField()))
-
-    spots = spots_qs.order_by("name")
-
-    map_spots = []
-    for spot in spots:
-        map_spots.append(
-            {
-                "id": spot.id,
-                "name": spot.name,
-                "category": spot.category,
-                "division": spot.division.name,
-                "district": spot.district.name,
-                "upazila": spot.upazila.name,
-                "latitude": float(spot.latitude) if spot.latitude is not None else None,
-                "longitude": float(spot.longitude) if spot.longitude is not None else None,
-                "total_visits": spot.total_visits,
-                "my_visits": spot.my_visits,
-            }
-        )
-
-    context = {
-        "divisions_json": list(Division.objects.values("id", "name").order_by("name")),
-        "map_spots_json": map_spots,
-        "trip_count": Trip.objects.filter(user=request.user).count() if request.user.is_authenticated else 0,
-    }
-    return render(request, "trips/map.html", context)
 
 
 def api_districts(request):
