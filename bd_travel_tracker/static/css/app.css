@@ -3096,3 +3096,34 @@ body.theme-light .auth-card {
     .trip-spot-insight .summary-tile span { font-size: .62rem; }
     .trip-spot-insight .summary-tile strong { font-size: .95rem; }
 }
+
+/* Shareable profile link (/u/<username>/) */
+.profile-share {
+    margin-top: 0.85rem;
+    max-width: 34rem;
+}
+.profile-share-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color, #6c757d);
+    margin-bottom: 0.3rem;
+}
+.profile-share-row {
+    display: flex;
+    gap: 0.4rem;
+}
+.profile-share-row .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.profile-share-row .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.profile-share-note {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color, #6c757d);
+    margin: 0.4rem 0 0;
+}

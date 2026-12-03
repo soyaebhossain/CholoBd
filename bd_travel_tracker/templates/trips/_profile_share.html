@@ -1,0 +1,21 @@
+{% load cholo_i18n %}
+<div class="profile-share" data-profile-share>
+    <label class="profile-share-label" for="profileShareLink">
+        <i class="bi bi-link-45deg me-1"></i>{% if is_owner %}{% tr "Your profile link" "আপনার প্রোফাইল লিংক" %}{% else %}{% tr "Profile link" "প্রোফাইল লিংক" %}{% endif %}
+    </label>
+    <div class="profile-share-row">
+        <input type="text" id="profileShareLink" class="form-control form-control-sm" value="{{ share_url }}" readonly data-share-url>
+        <button type="button" class="btn btn-sm btn-primary" data-share-copy data-copied-text="{% tr 'Copied!' 'কপি হয়েছে!' %}">
+            <i class="bi bi-clipboard me-1"></i><span>{% tr "Copy" "কপি" %}</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-share-native data-share-title="{{ profile.full_name|default:target_user.username }} | Cholo Bd" hidden>
+            <i class="bi bi-share me-1"></i>{% tr "Share" "শেয়ার" %}
+        </button>
+    </div>
+    {% if is_owner and not profile.public_profile %}
+    <p class="profile-share-note">
+        <i class="bi bi-lock-fill me-1"></i>{% tr "Your profile is private, so people with this link only see your name. Turn on \"Public profile\" in Settings to show your trips." "আপনার প্রোফাইল প্রাইভেট, তাই এই লিংকে অন্যরা শুধু আপনার নাম দেখবে। ট্রিপগুলো দেখাতে সেটিংসে \"Public profile\" চালু করুন।" %}
+        <a href="{% url 'settings_section' 'privacy' %}">{% tr "Open settings" "সেটিংস খুলুন" %}</a>
+    </p>
+    {% endif %}
+</div>

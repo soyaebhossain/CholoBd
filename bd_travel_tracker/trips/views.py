@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import IntegrityError, OperationalError, ProgrammingError
 from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.urls import reverse
 from django.templatetags.static import static
 from django.shortcuts import get_object_or_404, redirect, render
@@ -378,7 +378,7 @@ def _build_relationship_context(viewer, target_user, profile=None, community_set
         "follower_count": follower_count,
         "following_count": following_count,
         "can_message": can_message,
-        "profile_url": reverse("traveler_profile", args=[target_user.id]),
+        "profile_url": reverse("user_profile", args=[target_user.username]),
         "message_url": reverse("direct_message_start", args=[target_user.id]),
     }
 
@@ -2110,7 +2110,7 @@ def _build_community_shared_context(request, active_section):
                 "avatar": membership.avatar,
                 "display_name": membership.display_name,
                 "can_view_profile": membership.can_view_profile,
-                "profile_url": reverse("traveler_profile", args=[membership.user.id]) if membership.can_view_profile else "",
+                "profile_url": reverse("user_profile", args=[membership.user.username]) if membership.can_view_profile else "",
             }
         )
     existing_ids = {member["user_id"] for member in header_people}
@@ -2123,7 +2123,7 @@ def _build_community_shared_context(request, active_section):
                 "avatar": person.avatar,
                 "display_name": person.display_name,
                 "can_view_profile": person.can_view_profile,
-                "profile_url": reverse("traveler_profile", args=[person.id]) if person.can_view_profile else "",
+                "profile_url": reverse("user_profile", args=[person.username]) if person.can_view_profile else "",
             }
         )
         existing_ids.add(person.id)
@@ -2643,22 +2643,46 @@ def community_toggle_follow(request, user_id):
         require_https=request.is_secure(),
     ):
         return redirect(next_url)
-    return redirect("traveler_profile", user_id=target.id)
+    return redirect("user_profile", username=target.username)
 
 
-@login_required
 def traveler_profile(request, user_id):
+    """Old id-based profile links now point to the shareable username link."""
     User = get_user_model()
-    target = get_object_or_404(User.objects.select_related("profile"), id=user_id)
-    if target.id == request.user.id:
-        return redirect("profile")
+    target = get_object_or_404(User, id=user_id)
+    return redirect("user_profile", username=target.username, permanent=True)
+
+
+def user_profile(request, username):
+    """One shareable link per traveler: /u/<username>/.
+
+    The owner sees their full profile page (with editing) at this address;
+    everyone else, including visitors without an account, sees the public
+    read-only view when the profile is public.
+    """
+    User = get_user_model()
+    target = (
+        User.objects.select_related("profile").filter(username=username).first()
+        or User.objects.select_related("profile").filter(username__iexact=username).first()
+    )
+    if target is None or not target.is_active:
+        raise Http404("Traveler not found")
+    if target.username != username:
+        return redirect("user_profile", username=target.username, permanent=True)
+
+    if request.user.is_authenticated and target.id == request.user.id:
+        return profile_view(request)
 
     profile = _get_or_create_profile(target)
-    community_settings = UserCommunitySettings.objects.get_or_create(user=target)[0]
+    share_url = request.build_absolute_uri(reverse("user_profile", args=[target.username]))
     if not _allows_profile_preview(request.user, target, profile):
-        messages.error(request, "This profile is private.")
-        return redirect("community")
+        return render(
+            request,
+            "trips/public_profile.html",
+            {"target_user": target, "profile": profile, "is_private": True, "share_url": share_url},
+        )
 
+    community_settings = UserCommunitySettings.objects.get_or_create(user=target)[0]
     trip_summary = Trip.objects.filter(user=target).aggregate(
         total_trips=Count("id"),
         visited_districts=Count("district", distinct=True),
@@ -2683,6 +2707,7 @@ def traveler_profile(request, user_id):
             "target_user": target,
             "profile": profile,
             "relationship": relationship,
+            "share_url": share_url,
             "total_trips": trip_summary["total_trips"] or 0,
             "visited_districts": trip_summary["visited_districts"] or 0,
             "visited_spots": trip_summary["visited_spots"] or 0,
@@ -2703,7 +2728,7 @@ def direct_message_start(request, user_id):
 
     if not _allows_direct_message(request.user, target):
         messages.error(request, "This traveler is not accepting messages from you right now.")
-        return redirect("traveler_profile", user_id=target.id)
+        return redirect("user_profile", username=target.username)
 
     conversation, _ = _get_or_create_direct_conversation(request.user, target)
     return redirect(f"{reverse('direct_messages')}?conversation={conversation.id}")
@@ -3307,6 +3332,10 @@ def trip_detail(request, trip_id):
 def profile_view(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     was_complete = profile.is_profile_complete
+    own_url = reverse("user_profile", args=[request.user.username])
+    if request.method == "GET" and request.path == reverse("profile") and was_complete:
+        query = request.GET.urlencode()
+        return redirect(own_url + ("?" + query if query else ""))
     form = UserProfileForm(
         instance=profile,
         user=request.user,
@@ -3450,6 +3479,7 @@ def profile_view(request):
         request,
         "trips/profile.html",
         {
+            "share_url": request.build_absolute_uri(own_url),
             "form": form,
             "avatar_upload_form": avatar_upload_form,
             "cover_upload_form": cover_upload_form,

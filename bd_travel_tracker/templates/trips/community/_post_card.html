@@ -23,7 +23,7 @@
                 <div class="community-post-author-meta">
                     <h3 class="h6 mb-0 community-post-author-name">
                         {% if post.can_view_profile %}
-                        <a href="{% url 'traveler_profile' post.user.id %}" class="text-decoration-none text-reset">{{ post.author_name }}</a>
+                        <a href="{% url 'user_profile' post.user.username %}" class="text-decoration-none text-reset">{{ post.author_name }}</a>
                         {% else %}
                         {{ post.author_name }}
                         {% endif %}
@@ -201,7 +201,7 @@
                 {% for comment in post.sorted_comments %}
                 <article class="community-comment-item{% if comment.is_accepted %} is-accepted{% endif %}" id="comment-{{ comment.id }}">
                     <div class="community-comment-avatar-slot">
-                        {% if comment.can_view_profile %}<a href="{% url 'traveler_profile' comment.user.id %}" class="text-decoration-none">{% endif %}
+                        {% if comment.can_view_profile %}<a href="{% url 'user_profile' comment.user.username %}" class="text-decoration-none">{% endif %}
                             {% if comment.author_avatar %}
                             <img class="community-avatar community-avatar-sm" src="{{ comment.author_avatar }}" alt="{{ comment.author_name }}" loading="lazy">
                             {% else %}
@@ -215,7 +215,7 @@
                             <div class="community-comment-head">
                                 <strong class="community-comment-author">
                                     {% if comment.can_view_profile %}
-                                    <a href="{% url 'traveler_profile' comment.user.id %}" class="text-decoration-none text-reset">{{ comment.author_name }}</a>
+                                    <a href="{% url 'user_profile' comment.user.username %}" class="text-decoration-none text-reset">{{ comment.author_name }}</a>
                                     {% else %}
                                     {{ comment.author_name }}
                                     {% endif %}

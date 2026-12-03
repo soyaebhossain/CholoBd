@@ -580,7 +580,7 @@ class TravelTrackerTests(TestCase):
         )
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("profile"))
+        response = self.client.get(reverse("profile"), follow=True)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "community/posts/images/post")
@@ -972,7 +972,7 @@ class TravelTrackerTests(TestCase):
         ]
 
         for url in endpoints:
-            response = self.client.get(url)
+            response = self.client.get(url, follow=True)
             self.assertEqual(response.status_code, 200)
 
     def test_album_quick_upload_from_main_page(self):
@@ -1684,7 +1684,7 @@ class TravelTrackerTests(TestCase):
 
         blocked_response = self.client.get(reverse("direct_message_start", args=[other_user.id]))
 
-        self.assertRedirects(blocked_response, reverse("traveler_profile", args=[other_user.id]))
+        self.assertRedirects(blocked_response, reverse("user_profile", args=[other_user.username]))
         self.assertFalse(Conversation.objects.exists())
 
         UserFollow.objects.create(follower=self.user, following=other_user)
@@ -1823,7 +1823,7 @@ class TravelTrackerTests(TestCase):
         other_user.community_settings.save(update_fields=["who_can_message", "updated_at"])
 
         self.client.force_login(self.user)
-        response = self.client.get(reverse("traveler_profile", args=[other_user.id]))
+        response = self.client.get(reverse("user_profile", args=[other_user.username]))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Travel Friend")
@@ -1846,7 +1846,7 @@ class TravelTrackerTests(TestCase):
         )
 
         self.client.force_login(self.user)
-        response = self.client.get(reverse("traveler_profile", args=[other_user.id]))
+        response = self.client.get(reverse("user_profile", args=[other_user.username]))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Bandarban memories")
@@ -2628,6 +2628,58 @@ class CommunityUpgradeTests(TestCase):
         self.author.profile.save()
         self.client.force_login(self.reader)
         self.assertContains(self.client.get(reverse("community")), "community-verified-badge")
+
+
+class UsernameProfileLinkTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="rahim", password="secret123", email="rahim@example.com")
+        profile = self.owner.profile
+        profile.full_name = "Rahim Uddin"
+        profile.bio = "Hill lover."
+        profile.phone = "01700000000"
+        profile.public_profile = True
+        profile.save()
+
+    def _complete(self, user):
+        user.profile.full_name = user.profile.full_name or user.username
+        user.profile.phone = "01800000000"
+        user.profile.save()
+        user.email = user.email or f"{user.username}@example.com"
+        user.save()
+
+    def test_profile_page_moves_to_username_link(self):
+        self._complete(self.owner)
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("profile"))
+        self.assertRedirects(response, "/u/rahim/")
+        page = self.client.get("/u/rahim/")
+        self.assertEqual(page.status_code, 200)
+        self.assertTemplateUsed(page, "trips/profile.html")
+        self.assertContains(page, "http://testserver/u/rahim/")
+
+    def test_visitor_without_account_sees_public_profile(self):
+        response = self.client.get("/u/rahim/")
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "trips/public_profile.html")
+        self.assertContains(response, "Rahim Uddin")
+        self.assertNotContains(response, "rahim@example.com")
+        self.assertNotContains(response, "01700000000")
+
+    def test_private_profile_hides_details(self):
+        self.owner.profile.public_profile = False
+        self.owner.profile.save()
+        response = self.client.get("/u/rahim/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Hill lover.")
+        self.assertContains(response, "This profile is private.")
+
+    def test_case_insensitive_and_old_id_links_redirect(self):
+        self.assertRedirects(self.client.get("/u/RAHIM/"), "/u/rahim/", status_code=301)
+        old = self.client.get(reverse("traveler_profile", args=[self.owner.id]))
+        self.assertRedirects(old, "/u/rahim/", status_code=301)
+
+    def test_unknown_username_is_404(self):
+        self.assertEqual(self.client.get("/u/nobody-here/").status_code, 404)
 
 
 class SpotCostFinderTests(TestCase):

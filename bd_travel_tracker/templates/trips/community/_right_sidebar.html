@@ -83,7 +83,7 @@
                         <div class="min-w-0">
                             <div class="fw-semibold">
                                 {% if person.can_view_profile %}
-                                <a href="{% url 'traveler_profile' person.id %}" class="text-decoration-none">{{ person.display_name }}</a>
+                                <a href="{% url 'user_profile' person.username %}" class="text-decoration-none">{{ person.display_name }}</a>
                                 {% else %}
                                 {{ person.display_name }}
                                 {% endif %}

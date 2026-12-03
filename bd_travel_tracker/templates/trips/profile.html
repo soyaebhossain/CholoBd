@@ -93,6 +93,7 @@
                         <span><i class="bi bi-people me-1"></i>{{ follower_count }} followers</span>
                         <span><i class="bi bi-person-check me-1"></i>{{ following_count }} following</span>
                     </div>
+                    {% include "trips/_profile_share.html" with is_owner=True target_user=user %}
                 </div>
 
                 <div class="profile-summary-actions">
@@ -736,4 +737,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/profile.js' %}"></script>
+<script src="{% static 'js/profile-share.js' %}"></script>
 {% endblock %}
