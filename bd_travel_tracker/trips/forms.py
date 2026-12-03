@@ -78,6 +78,11 @@ class RegisterForm(UserCreationForm):
     agency_email = forms.EmailField(required=False)
     agency_address = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
 
+    error_messages = {
+        **UserCreationForm.error_messages,
+        "password_mismatch": "The two passwords are not the same. / দুই পাসওয়ার্ড মেলেনি, আবার লিখুন।",
+    }
+
     class Meta:
         model = User
         fields = ("username", "email", "password1", "password2")
