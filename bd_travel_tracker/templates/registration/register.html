@@ -1,14 +1,15 @@
 {% extends 'base.html' %}
+{% load cholo_i18n %}
 
-{% block title %}Create Account | Cholo Bd{% endblock %}
+{% block title %}{% tr "Create account" "অ্যাকাউন্ট খুলুন" %} | Cholo Bd{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-7 col-xl-6">
         <div class="card p-4 auth-card">
-            <h1 class="h4 mb-3"><i class="bi bi-person-plus me-2"></i>Create Account</h1>
-            <p class="text-muted small mb-4">Choose whether this is a personal traveler account or a company/agency account. Company accounts stay pending until verification is completed.</p>
+            <h1 class="h4 mb-3"><i class="bi bi-person-plus me-2"></i>{% tr "Create a free account" "ফ্রি অ্যাকাউন্ট খুলুন" %}</h1>
+            <p class="text-muted small mb-4">{% tr "Just a username and a password. Email is optional." "শুধু একটা ইউজারনেম আর পাসওয়ার্ড দিলেই হবে। ইমেইল ঐচ্ছিক।" %}</p>
             {% include 'registration/_google_button.html' %}
             <form method="post" id="registerForm">
                 {% csrf_token %}
@@ -17,27 +18,31 @@
                 {% endif %}
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+                        <label class="form-label" for="{{ form.username.id_for_label }}">{% tr "Username" "ইউজারনেম" %}</label>
                         {{ form.username }}
                         {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors }}</div>{% endif %}
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+                        <label class="form-label" for="{{ form.email.id_for_label }}">{% tr "Email (optional)" "ইমেইল (ঐচ্ছিক)" %}</label>
                         {{ form.email }}
                         {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors }}</div>{% endif %}
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="{{ form.password1.id_for_label }}">Password</label>
-                        {{ form.password1 }}
+                        <label class="form-label" for="{{ form.password1.id_for_label }}">{% tr "Password" "পাসওয়ার্ড" %}</label>
+                        <div class="input-group">
+                            {{ form.password1 }}
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password="{{ form.password1.id_for_label }}" aria-label="{% tr 'Show password' 'পাসওয়ার্ড দেখুন' %}" aria-pressed="false"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <div class="form-text">{% tr "At least 6 characters. Anything you can remember is fine." "অন্তত ৬টি অক্ষর। মনে রাখতে পারেন এমন যেকোনো কিছু দিন।" %}</div>
                         {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors }}</div>{% endif %}
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="{{ form.password2.id_for_label }}">Confirm Password</label>
+                        <label class="form-label" for="{{ form.password2.id_for_label }}">{% tr "Type the password again" "পাসওয়ার্ড আবার লিখুন" %}</label>
                         {{ form.password2 }}
                         {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors }}</div>{% endif %}
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="{{ form.account_type.id_for_label }}">Account Type</label>
+                        <label class="form-label" for="{{ form.account_type.id_for_label }}">{% tr "Account type" "অ্যাকাউন্টের ধরন" %}</label>
                         {{ form.account_type }}
                         {% if form.account_type.errors %}<div class="text-danger small mt-1">{{ form.account_type.errors }}</div>{% endif %}
                     </div>
@@ -82,10 +87,10 @@
                 </div>
 
                 <div class="mt-4">
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>Create Account</button>
+                <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-check2-circle me-1"></i>{% tr "Create account" "অ্যাকাউন্ট খুলুন" %}</button>
                 </div>
             </form>
-            <p class="text-muted mt-3 mb-0">Already registered? <a href="{% url 'login' %}">Login</a></p>
+            <p class="text-muted mt-3 mb-0">{% tr "Already have an account?" "আগেই অ্যাকাউন্ট আছে?" %} <a href="{% url 'login' %}">{% tr "Log in" "লগইন করুন" %}</a></p>
         </div>
     </div>
 </div>
@@ -125,6 +130,17 @@
         }
 
         accountType.addEventListener("change", syncCompanyFields);
+        document.querySelectorAll("[data-toggle-password]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const input = document.getElementById(button.dataset.togglePassword);
+                const show = input.type === "password";
+                input.type = show ? "text" : "password";
+                const again = document.getElementById("id_password2");
+                if (again) again.type = input.type;
+                button.setAttribute("aria-pressed", String(show));
+                button.querySelector("i").className = show ? "bi bi-eye-slash" : "bi bi-eye";
+            });
+        });
         syncCompanyFields();
     })();
 </script>

@@ -98,19 +98,10 @@ else:
         }
     }
 
+# Keep passwords easy for travelers: only a short minimum length.
+# A password that looks like the username, a common word or only numbers is allowed.
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
-    },
+    {"NAME": "trips.password_rules.SimplePasswordValidator", "OPTIONS": {"min_length": 6}},
 ]
 
 LANGUAGE_CODE = "en-us"

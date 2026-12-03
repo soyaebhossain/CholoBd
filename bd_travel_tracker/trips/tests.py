@@ -2701,3 +2701,31 @@ class SpotCostFinderTests(TestCase):
 
     def test_detail_404_for_unknown_spot(self):
         self.assertEqual(self.client.get(reverse("planner_spot_detail", args=[999999])).status_code, 404)
+
+
+class SimplePasswordTests(TestCase):
+    def _register(self, username, password, again=None):
+        return self.client.post(
+            reverse("register"),
+            {"username": username, "email": "", "password1": password, "password2": again or password, "account_type": "personal"},
+        )
+
+    def test_password_like_username_is_allowed(self):
+        response = self._register("rahim2026", "rahim2026")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.filter(username="rahim2026").exists())
+
+    def test_common_and_numeric_passwords_are_allowed(self):
+        self.assertEqual(self._register("karim", "123456").status_code, 302)
+        self.assertEqual(self.client.post(reverse("logout")).status_code, 302)
+        self.assertEqual(self._register("sumi", "password").status_code, 302)
+
+    def test_too_short_password_shows_friendly_message(self):
+        response = self._register("tiny", "abc")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "অন্তত ৬টি অক্ষর দিন")
+        self.assertFalse(User.objects.filter(username="tiny").exists())
+
+    def test_mismatch_shows_friendly_message(self):
+        response = self._register("mismatch", "secret1", "secret2")
+        self.assertContains(response, "দুই পাসওয়ার্ড মেলেনি")
