@@ -88,6 +88,7 @@ urlpatterns = [
     path("saved-spots/", views.saved_spots, name="saved_spots"),
     path("saved-spots/<int:saved_id>/delete/", views.saved_spot_delete, name="saved_spot_delete"),
     path("profile/", views.profile_view, name="profile"),
+    path("u/<str:username>/", views.user_profile, name="user_profile"),
     path("settings/", views.settings_view, name="settings"),
     path("settings/<slug:section>/", views.settings_view, name="settings_section"),
     path("travel-map/", RedirectView.as_view(pattern_name="travel_map", permanent=True, query_string=True)),

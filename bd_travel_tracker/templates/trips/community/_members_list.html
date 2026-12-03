@@ -31,7 +31,7 @@
                     <div>
                         <h3 class="h6 mb-0">
                             {% if member.can_view_profile %}
-                            <a href="{% url 'traveler_profile' member.user.id %}" class="text-decoration-none">{{ member.display_name }}</a>
+                            <a href="{% url 'user_profile' member.user.username %}" class="text-decoration-none">{{ member.display_name }}</a>
                             {% else %}
                             {{ member.display_name }}
                             {% endif %}

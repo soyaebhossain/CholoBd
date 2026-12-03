@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -103,6 +105,10 @@ class ProfileSettingsSectionForm(BaseSettingsForm):
         username = (self.cleaned_data.get("username") or "").strip()
         if not username:
             raise ValidationError("Username is required.")
+        if not re.fullmatch(r"[\w.@+-]+", username):
+            raise ValidationError(
+                "Use only letters, numbers and . _ - (no spaces). / শুধু অক্ষর, সংখ্যা আর . _ - দিন, স্পেস নয়।"
+            )
         duplicate = User.objects.filter(username__iexact=username).exclude(pk=self.user.pk)
         if duplicate.exists():
             raise ValidationError("This username is already taken.")

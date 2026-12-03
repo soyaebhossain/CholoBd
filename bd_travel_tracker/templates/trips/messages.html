@@ -97,7 +97,7 @@
                         {% endif %}
                     </span>
                     <div class="min-w-0">
-                        <a href="{% url 'traveler_profile' selected_partner.id %}" class="message-room-name">
+                        <a href="{% url 'user_profile' selected_partner.username %}" class="message-room-name">
                             {{ selected_partner.profile.full_name|default:selected_partner.username }}
                         </a>
                         <div class="message-room-status">
@@ -127,7 +127,7 @@
                             <i class="bi bi-camera-video-fill"></i>
                         </button>
                     </form>
-                    <a href="{% url 'traveler_profile' selected_partner.id %}" class="message-room-icon" title="View profile">
+                    <a href="{% url 'user_profile' selected_partner.username %}" class="message-room-icon" title="View profile">
                         <i class="bi bi-info-circle-fill"></i>
                     </a>
                 </div>
